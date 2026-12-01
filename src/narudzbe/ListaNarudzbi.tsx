@@ -1,15 +1,44 @@
 // Stranica Narudžbe: sve narudžbe u Data Gridu, sa sortiranjem, filterom i brzim filterom po statusu.
 // Klik na red otvara detalje.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Box, Button, Chip, Paper, Snackbar, Stack, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, MenuItem, Paper, Select, Snackbar, Stack, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import { DataGrid, type GridColDef, type GridColumnVisibilityModel, type GridFilterModel } from "@mui/x-data-grid";
+import DeleteIcon from "@mui/icons-material/DeleteOutlined";
+import EditIcon from "@mui/icons-material/EditOutlined";
+import { DataGrid, GridActionsCellItem, useGridApiContext, type GridColDef, type GridColumnVisibilityModel, type GridFilterModel, type GridRenderEditCellParams } from "@mui/x-data-grid";
 import { api, porukaGreske } from "../api";
 import { formatDatum, formatKM, NACIN_PLACANJA_NAZIV, STATUS_NAZIV, uDate } from "../format";
+import { DOZVOLJENI_PRELAZI } from "../../shared/narudzba";
 import { NACINI_PLACANJA, STATUSI, type NarudzbaRed, type Status } from "../tipovi";
 import DetaljiNarudzbe from "./DetaljiNarudzbe";
 import NarudzbaForma from "./NarudzbaForma";
 import StatusChip from "./StatusChip";
+
+// Padajuća lista za status u tabeli (dvoklik). Čim korisnik izabere, izmjena se završi i sačuva,
+// bez dodatnog klika pored ćelije. Nudi trenutni status i dozvoljene sljedeće.
+function StatusIzbor({ id, field, value, row }: GridRenderEditCellParams<NarudzbaRed, Status>) {
+  const apiRef = useGridApiContext();
+  const opcije = [row.status, ...DOZVOLJENI_PRELAZI[row.status]];
+  return (
+    <Select
+      value={value}
+      onChange={async (e) => {
+        await apiRef.current.setEditCellValue({ id, field, value: e.target.value });
+        apiRef.current.stopCellEditMode({ id, field });
+      }}
+      size="small"
+      fullWidth
+      autoFocus
+      defaultOpen
+    >
+      {opcije.map((s) => (
+        <MenuItem key={s} value={s}>
+          {STATUS_NAZIV[s]}
+        </MenuItem>
+      ))}
+    </Select>
+  );
+}
 
 const kolone: GridColDef<NarudzbaRed>[] = [
   { field: "broj", headerName: "Broj", width: 150 },
@@ -28,9 +57,17 @@ const kolone: GridColDef<NarudzbaRed>[] = [
     headerName: "Status",
     type: "singleSelect",
     width: 140,
-    valueOptions: STATUSI.map((s) => ({ value: s, label: STATUS_NAZIV[s] })),
+    editable: true, // dvoklik otvara padajuću listu
+    // Za filter (nema reda) nudi sve statuse. Za izmjenu u redu: trenutni + dozvoljeni sljedeći.
+    valueOptions: ({ row }) => {
+      const opcije = row ? [row.status, ...DOZVOLJENI_PRELAZI[row.status]] : [...STATUSI];
+      return opcije.map((s) => ({ value: s, label: STATUS_NAZIV[s] }));
+    },
     renderCell: (p) => <StatusChip status={p.row.status} />,
+    renderEditCell: (p) => <StatusIzbor {...p} />,
   },
+
+
   {
     field: "nacin_placanja",
     headerName: "Plaćanje",
@@ -104,7 +141,9 @@ export default function ListaNarudzbi() {
   const [filter, setFilter] = useState<GridFilterModel>({ items: [] });
   const [formaOtvorena, setFormaOtvorena] = useState(false);
   const [izmjenaId, setIzmjenaId] = useState<number | null>(null); // null = forma za novu narudžbu
-  const [poruka, setPoruka] = useState<string | null>(null); // tekst za Snackbar
+  // Poruka dole na ekranu: tekst i da li je greška (crvena) ili uspjeh (zelena).
+  const [poruka, setPoruka] = useState<{ tekst: string; greska: boolean } | null>(null);
+  const javi = (tekst: string, greska = false) => setPoruka({ tekst, greska });
 
   const ucitaj = useCallback(async () => {
     setUcitava(true);
@@ -121,6 +160,91 @@ export default function ListaNarudzbi() {
   useEffect(() => {
     ucitaj();
   }, [ucitaj]);
+
+  // Narudžba za koju je otvoreno pitanje "Sigurno obrisati?" (null = prozor zatvoren).
+  const [zaBrisanje, setZaBrisanje] = useState<NarudzbaRed | null>(null);
+
+  async function obrisi() {
+    if (!zaBrisanje) return;
+    try {
+      await api(`/api/narudzbe/${zaBrisanje.id}`, { method: "DELETE" });
+      javi(`Narudžba ${zaBrisanje.broj} je obrisana.`);
+      ucitaj();
+    } catch (e) {
+      javi(`Brisanje nije uspjelo: ${porukaGreske(e)}`, true);
+    } finally {
+      setZaBrisanje(null);
+    }
+  }
+
+  // Pitanje "Sigurno otkazati?": pamti narudžbu i funkciju kojom se javlja odgovor (da/ne).
+  const [potvrdaOtkazivanja, setPotvrdaOtkazivanja] = useState<{
+    red: NarudzbaRed;
+    odgovor: (da: boolean) => void;
+  } | null>(null);
+
+  // Otvori pitanje i ČEKAJ odgovor. Vrati true (otkaži) ili false (odustani).
+  function pitajZaOtkazivanje(red: NarudzbaRed) {
+    return new Promise<boolean>((resolve) => setPotvrdaOtkazivanja({ red, odgovor: resolve }));
+  }
+
+  // Dvoklik na status u tabeli: Data Grid pozove ovo kad korisnik izabere novi status.
+  // Ako server odbije (baci grešku), Data Grid sam vrati stari status u ćeliju.
+  async function promijeniStatus(novi: NarudzbaRed, stari: NarudzbaRed) {
+    if (novi.status === stari.status) return stari;
+    // Otkazivanje je konačno, pa prvo pitaj. Ako korisnik odustane, status ostaje stari.
+    if (novi.status === "OTKAZANA" && !(await pitajZaOtkazivanje(novi))) return stari;
+    await api(`/api/narudzbe/${novi.id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: novi.status }),
+    });
+    javi(`Narudžba ${novi.broj} je sada: ${STATUS_NAZIV[novi.status]}.`);
+    ucitaj(); // brojači po statusu i datum isporuke se osvježe
+    return novi;
+  }
+
+  // Sve kolone + na kraju kolona s kantom. Kanta je aktivna samo za KREIRANA (isto pravilo kao na serveru).
+  const koloneSaAkcijama = useMemo<GridColDef<NarudzbaRed>[]>(
+    () => [
+      ...kolone,
+      {
+        field: "akcije",
+        type: "actions",
+        headerName: "",
+        width: 100,
+        // Tooltip = oblačić kad pređeš mišem. <span> je potreban jer isključeno (sivo) dugme ne reaguje na miš.
+        getActions: ({ row }) => {
+          const kreirana = row.status === "KREIRANA";
+          return [
+            <Tooltip key="izmijeni" title={kreirana ? "Izmijeni" : "Mijenjati se mogu samo kreirane narudžbe"}>
+              <span>
+                <GridActionsCellItem
+                  icon={<EditIcon />}
+                  label="Izmijeni"
+                  disabled={!kreirana}
+                  onClick={() => {
+                    setIzmjenaId(row.id); // ista forma kao za novu, ali popunjena ovom narudžbom
+                    setFormaOtvorena(true);
+                  }}
+                />
+              </span>
+            </Tooltip>,
+            <Tooltip key="obrisi" title={kreirana ? "Obriši" : "Brisati se mogu samo kreirane narudžbe"}>
+              <span>
+                <GridActionsCellItem
+                  icon={<DeleteIcon />}
+                  label="Obriši"
+                  disabled={!kreirana}
+                  onClick={() => setZaBrisanje(row)}
+                />
+              </span>
+            </Tooltip>,
+          ];
+        },
+      },
+    ],
+    [],
+  );
 
   // Broj narudžbi po statusu, za brojke na čipovima iznad tabele.
   const poStatusu = useMemo(() => {
@@ -203,7 +327,7 @@ export default function ListaNarudzbi() {
       <Paper variant="outlined" sx={{ height: { xs: 560, md: "calc(100vh - 250px)" }, minHeight: 420 }}>
         <DataGrid
           rows={narudzbe}
-          columns={kolone}
+          columns={koloneSaAkcijama}
           columnVisibilityModel={vidljivost}
           onColumnVisibilityModelChange={setVidljivost}
           rowHeight={naMobitelu ? 72 : 52}
@@ -212,7 +336,14 @@ export default function ListaNarudzbi() {
           showToolbar
           filterModel={filter}
           onFilterModelChange={setFilter}
-          onRowClick={(p) => setOdabranaId(p.row.id)}
+          // Klik na red otvara detalje, osim na kantu i na status (status se mijenja dvoklikom).
+          onCellClick={(p) => {
+            if (p.field !== "akcije" && p.field !== "status") setOdabranaId(p.row.id);
+          }}
+          // Status se može mijenjati samo ako iz njega postoji dozvoljen prelaz (npr. ne iz Isporučena).
+          isCellEditable={(p) => DOZVOLJENI_PRELAZI[p.row.status as Status].length > 0}
+          processRowUpdate={promijeniStatus}
+          onProcessRowUpdateError={(e) => javi(`Status nije promijenjen: ${porukaGreske(e)}`, true)}
           initialState={{
             sorting: { sortModel: [{ field: "datum", sort: "desc" }] },
             pagination: { paginationModel: { pageSize: 25 } },
@@ -228,7 +359,7 @@ export default function ListaNarudzbi() {
 
       <Box sx={{ mt: 1 }}>
         <Typography variant="caption" color="text.secondary">
-          Klikni na narudžbu da vidiš stavke.
+          Klikni na narudžbu da vidiš stavke. Dvoklik na status ga mijenja, a kanta briše kreiranu narudžbu.
         </Typography>
       </Box>
 
@@ -237,11 +368,11 @@ export default function ListaNarudzbi() {
         onClose={() => setOdabranaId(null)}
         onObrisano={(broj) => {
           setOdabranaId(null);
-          setPoruka(`Narudžba ${broj} je obrisana.`);
+          javi(`Narudžba ${broj} je obrisana.`);
           ucitaj(); // obrisana narudžba odmah nestaje iz liste
         }}
         onStatusPromijenjen={(broj, status) => {
-          setPoruka(`Narudžba ${broj} je sada: ${STATUS_NAZIV[status]}.`);
+          javi(`Narudžba ${broj} je sada: ${STATUS_NAZIV[status]}.`);
           ucitaj(); // lista i brojači po statusu odmah pokazuju novi status
         }}
         onIzmijeni={(id) => {
@@ -257,10 +388,63 @@ export default function ListaNarudzbi() {
         onClose={() => setFormaOtvorena(false)}
         onSacuvano={(broj) => {
           setFormaOtvorena(false);
-          setPoruka(izmjenaId ? `Izmjene narudžbe ${broj} su sačuvane.` : `Narudžba ${broj} je sačuvana.`);
+          javi(izmjenaId ? `Izmjene narudžbe ${broj} su sačuvane.` : `Narudžba ${broj} je sačuvana.`);
           ucitaj(); // nova ili izmijenjena narudžba se odmah vidi u listi
         }}
       />
+
+      <Dialog open={zaBrisanje !== null} onClose={() => setZaBrisanje(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Obrisati narudžbu?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Narudžba {zaBrisanje?.broj} ({zaBrisanje?.kupac}) bit će trajno obrisana.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setZaBrisanje(null)}>Odustani</Button>
+          <Button color="error" variant="contained" onClick={obrisi}>
+            Obriši
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={potvrdaOtkazivanja !== null}
+        onClose={() => {
+          potvrdaOtkazivanja?.odgovor(false);
+          setPotvrdaOtkazivanja(null);
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>Otkazati narudžbu?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Narudžba {potvrdaOtkazivanja?.red.broj} ({potvrdaOtkazivanja?.red.kupac}) bit će otkazana. Ovo se ne
+            može poništiti.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => {
+              potvrdaOtkazivanja?.odgovor(false);
+              setPotvrdaOtkazivanja(null);
+            }}
+          >
+            Ne
+          </Button>
+          <Button
+            color="error"
+            variant="contained"
+            onClick={() => {
+              potvrdaOtkazivanja?.odgovor(true);
+              setPotvrdaOtkazivanja(null);
+            }}
+          >
+            Da, otkaži
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Snackbar
         open={poruka !== null}
@@ -268,8 +452,13 @@ export default function ListaNarudzbi() {
         onClose={() => setPoruka(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
-        <Alert severity="success" variant="filled" onClose={() => setPoruka(null)} sx={{ width: "100%" }}>
-          {poruka}
+        <Alert
+          severity={poruka?.greska ? "error" : "success"}
+          variant="filled"
+          onClose={() => setPoruka(null)}
+          sx={{ width: "100%" }}
+        >
+          {poruka?.tekst}
         </Alert>
       </Snackbar>
     </>

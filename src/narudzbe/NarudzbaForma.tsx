@@ -66,6 +66,7 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
     handleSubmit,
     reset,
     setValue,
+    getValues,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<NarudzbaUlaz>({
@@ -115,17 +116,29 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
           kupac_id: postojeca.kupac_id,
           datum: postojeca.datum,
           nacin_placanja: postojeca.nacin_placanja,
-          stavke: postojeca.stavke.map((s) => ({
-            proizvod_id: s.proizvod_id,
-            kolicina: s.kolicina,
-            cijena_po_komadu: s.cijena_po_komadu,
-            rabat_posto: s.rabat_posto,
-          })),
+          // Postojeće stavke + jedan prazan red na kraju za novu stavku.
+          stavke: [
+            ...postojeca.stavke.map((s) => ({
+              proizvod_id: s.proizvod_id,
+              kolicina: s.kolicina,
+              cijena_po_komadu: s.cijena_po_komadu,
+              rabat_posto: s.rabat_posto,
+            })),
+            praznaStavka(),
+          ],
         });
       })
       .catch((e) => setGreskaUcitavanja(porukaGreske(e)))
       .finally(() => setUcitava(false));
   }, [otvorena, izmjenaId, reset]);
+
+  // Prije spašavanja izbaci prazne redove (proizvod nije izabran), da ne idu serveru.
+  // Ako su SVI redovi prazni, ostavi ih, da se vidi greška "izaberi proizvod".
+  function ukloniPrazneStavke() {
+    const stavke = getValues("stavke");
+    const prazni = stavke.map((s, i) => (s.proizvod_id === 0 ? i : -1)).filter((i) => i >= 0);
+    if (prazni.length > 0 && prazni.length < stavke.length) remove(prazni);
+  }
 
   async function sacuvaj(narudzba: NarudzbaUlaz) {
     setGreskaServera(null);
@@ -160,7 +173,13 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
 
   return (
     <Dialog open={otvorena} onClose={zatvori} fullWidth maxWidth="md" fullScreen={naMobitelu}>
-      <form onSubmit={handleSubmit(sacuvaj)} noValidate>
+      <form
+        onSubmit={(e) => {
+          ukloniPrazneStavke();
+          return handleSubmit(sacuvaj)(e);
+        }}
+        noValidate
+      >Ï
         <DialogTitle>{izmjenaId ? `Izmjena narudžbe ${brojIzmjene ?? ""}` : "Nova narudžba"}</DialogTitle>
         {ucitava && <LinearProgress />}
 
@@ -279,6 +298,8 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
                 onProizvod={(p) => {
                   // Cijena iz cjenovnika; korisnik je poslije može promijeniti.
                   if (p) setValue(`stavke.${i}.cijena_po_komadu`, p.cijena, { shouldValidate: true });
+                  // Proizvod izabran u ZADNJEM redu: odmah otvori novi prazan red za sljedeću stavku.
+                  if (p && i === fields.length - 1) append(praznaStavka(), { shouldFocus: false });
                 }}
                 onUkloni={() => remove(i)}
               />
