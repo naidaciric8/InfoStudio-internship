@@ -1,4 +1,4 @@
--- Faza 2, korak 2b: top 10 proizvoda po prometu (svi podaci), bez otkazanih narudžbi.
+-- Top 10 proizvoda po prometu, bez otkazanih narudžbi.
 
 select
   p.naziv,

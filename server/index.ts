@@ -379,6 +379,12 @@ app.get("/api/analitika/promet-po-kategoriji", async (c) => {
   return c.json(rezultat.rows);
 });
 
+app.get("/api/analitika/narudzbe-koje-stoje", async (c) => {
+  const upit = readFileSync("sql/narudzbe-koje-stoje.sql", "utf8");
+  const rezultat = await pool.query(upit);
+  return c.json(rezultat.rows);
+});
+
 // Neočekivana greška (npr. iz baze) vraća JSON s porukom, ne običan tekst "Internal Server Error".
 app.onError((e, c) => {
   if (e instanceof HTTPException) return e.getResponse();

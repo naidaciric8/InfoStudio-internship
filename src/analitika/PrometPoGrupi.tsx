@@ -1,9 +1,9 @@
-// Faza 2: stubičasti grafikon prometa po mjesecima, podijeljen u grupe 
+// Faza 2: stubičasti grafikon prometa po mjesecima, podijeljen u grupe (vrste kupaca ili kategorije).
 import { useEffect, useState } from "react";
 import { Alert, Paper, Typography } from "@mui/material";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { api, porukaGreske } from "../api";
-import { formatKM } from "../format";
+import { formatBrojOsa, formatKM } from "../format";
 
 // Jedna grupa = jedna boja u stubu.
 export type Grupa = { kljuc: string; naziv: string };
@@ -40,6 +40,7 @@ return (
         <BarChart
             dataset={podaci}
             xAxis={[{ scaleType: "band", dataKey: "mjesec" }]}
+            yAxis={[{ valueFormatter: (v: number) => formatBrojOsa(v) }]}
             series={grupe.map((g) => ({
                 dataKey: g.kljuc,
                 label: g.naziv,

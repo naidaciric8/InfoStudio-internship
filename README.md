@@ -28,7 +28,17 @@ U `.env.local` upiši `DATABASE_URL`. `npm run baza` briše sve i učitava tabel
 
 Sve stavke Faze 1 iz kontrolne liste su testirane i označene u `kit/zadatak.md`.
 
-## Odluke koje treba potvrditi
+## Šta radi (Faza 2: analitika)
+
+Stranica **Analitika** (tab u traci gore). Svaki upit je u folderu `sql/`, a server ga čita na ruti `/api/analitika/...`.
+
+- Grafik prometa po mjesecima (`sql/promet-po-mjesecima.sql`).
+- Top 10 kupaca i top 10 proizvoda po prometu (`sql/top-kupci.sql`, `sql/top-proizvodi.sql`).
+- Grafik prometa po vrsti kupca i po kategoriji, po mjesecima (`sql/promet-po-vrsti-kupca.sql`, `sql/promet-po-kategoriji.sql`).
+- Narudžbe koje stoje u `U_OBRADI` ili `POSLATA` više od 7 dana (`sql/narudzbe-koje-stoje.sql`). „Danas“ je zadnji datum u podacima.
+- Nalazi iz podataka su u `ANALIZA.md`.
+
+## Odluke (potvrdila mentorica)
 
 - Forma za novu narudžbu kao početni datum stavlja pravi današnji datum, a ne zadnji datum u podacima (31.12.2025.).
 - Kad status postane `ISPORUCENA`, server sam upiše datum isporuke (današnji, ali ne raniji od datuma narudžbe).
@@ -36,15 +46,17 @@ Sve stavke Faze 1 iz kontrolne liste su testirane i označene u `kit/zadatak.md`
 
 ## Šta još ne radi / nije urađeno
 
-- Faza 2 (analitika) i Faza 3 (pametni algoritmi) nisu urađene.
+- Faza 3 (pametni algoritmi) nije urađena.
 - Nema automatskih testova; testirano je ručno, po kontrolnoj listi.
 - Iz dijela „Početak“ još nisu urađeni SQLBolt (lekcije 1–17) i React Tutorial.
 - `npm run baza` briše i sve narudžbe unesene kroz aplikaciju (tako je zamišljeno).
+- Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku. Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.
 
 ## Struktura
 
 - `server/index.ts`: sve API rute (Hono), `server/db.ts`: veza s bazom i transakcije
 - `shared/narudzba.ts`: pravila za narudžbu (Zod), statusi i načini plaćanja; koriste ih i forma i server
 - `src/narudzbe/`: lista, detalji i forma
+- `src/analitika/`: stranica Analitika, grafikoni i tabele
 - `migracije/`: promjene šeme baze
-- `sql/prvi-upit.sql`: deset kupaca s najvećim prometom u zadnjoj godini podataka
+- `sql/`: SQL upiti (`prvi-upit.sql` i upiti za analitiku)

@@ -45,7 +45,6 @@ export default function TopKupci() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {/* map: za svakog kupca iz liste napravi jedan red tabele. i je redni broj od 0, pa +1. */}
             {kupci.map((k, i) => (
               <TableRow key={`${k.naziv}-${k.grad}`}>
                 <TableCell>{i + 1}</TableCell>

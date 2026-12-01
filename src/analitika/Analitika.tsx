@@ -4,6 +4,7 @@ import PrometPoGrupi, { type Grupa } from "./PrometPoGrupi";
 import PrometPoMjesecima from "./PrometPoMjesecima";
 import TopKupci from "./TopKupci";
 import TopProizvodi from "./TopProizvodi";
+import NarudzbeKojeStoje from "./NarudzbeKojeStoje";
 
 // Kolone iz sql/promet-po-vrsti-kupca.sql i kako se zovu u legendi.
 const VRSTE_KUPACA: Grupa[] = [
@@ -43,6 +44,7 @@ export default function Analitika() {
         adresa="/api/analitika/promet-po-kategoriji"
         grupe={KATEGORIJE}
       />
+      <NarudzbeKojeStoje />
     </Stack>
   );
 }

@@ -1,6 +1,5 @@
--- Faza 2, korak 3a: promet po vrsti kupca, po mjesecima, bez otkazanih narudžbi.
+-- Promet po vrsti kupca, po mjesecima, bez otkazanih narudžbi.
 -- Jedan red po mjesecu, a za svaku vrstu kupca posebna kolona (tako ga grafikon odmah razumije).
--- filter (where ...) znači: u ovaj zbir uzmi samo redove koji ispunjavaju uslov.
 
 select
   to_char(n.datum, 'YYYY-MM') as mjesec,

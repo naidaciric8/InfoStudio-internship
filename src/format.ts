@@ -11,6 +11,13 @@ export function formatKM(iznos: number) {
   return `${iznos < 0 ? "−" : ""}${sTackama},${decimale} KM`;
 }
 
+// 35000 → "35.000": brojevi na osi grafikona, bez decimala i bez "KM".
+export function formatBrojOsa(broj: number) {
+  return Math.round(broj)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
 // "2025-12-31" → "31.12.2025."
 export function formatDatum(datum: string | null | undefined) {
   if (!datum) return "—";

@@ -1,4 +1,4 @@
--- Faza 2, korak 1: promet po mjesecima, bez otkazanih narudžbi.
+-- Promet po mjesecima, bez otkazanih narudžbi.
 -- Iznos stavke = količina × cijena po komadu × (1 − rabat / 100).
 
 select
