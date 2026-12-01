@@ -6,6 +6,7 @@ import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import type { PoolClient } from "pg";
 import { pool, transakcija } from "./db";
+import { readFileSync } from "node:fs";
 import {
   DOZVOLJENI_PRELAZI,
   NarudzbaSema,
@@ -344,6 +345,37 @@ app.get("/api/proizvodi", async (c) => {
     WHERE p.aktivan
     ORDER BY k.naziv, p.naziv
   `);
+  return c.json(rezultat.rows);
+});
+
+app.get("/api/analitika/promet-po-mjesecima", async (c) => {
+  const upit = readFileSync("sql/promet-po-mjesecima.sql", "utf8");
+  const rezultat = await pool.query(upit);
+  return c.json(rezultat.rows);
+});
+
+
+app.get("/api/analitika/top-kupci", async (c) => {
+  const upit = readFileSync("sql/top-kupci.sql", "utf8");
+  const rezultat = await pool.query(upit);
+  return c.json(rezultat.rows);
+});
+
+app.get("/api/analitika/top-proizvodi", async (c) => {
+  const upit = readFileSync("sql/top-proizvodi.sql", "utf8");
+  const rezultat = await pool.query(upit);
+  return c.json(rezultat.rows);
+});
+
+app.get("/api/analitika/promet-po-vrsti-kupca", async (c) => {
+  const upit = readFileSync("sql/promet-po-vrsti-kupca.sql", "utf8");
+  const rezultat = await pool.query(upit);
+  return c.json(rezultat.rows);
+});
+
+app.get("/api/analitika/promet-po-kategoriji", async (c) => {
+  const upit = readFileSync("sql/promet-po-kategoriji.sql", "utf8");
+  const rezultat = await pool.query(upit);
   return c.json(rezultat.rows);
 });
 

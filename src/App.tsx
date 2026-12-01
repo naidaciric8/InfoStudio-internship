@@ -1,9 +1,16 @@
 // Osnovni raspored aplikacije: traka na vrhu i sadržaj stranice.
-import { AppBar, Box, Container, Toolbar, Typography } from "@mui/material";
+// Tabovi u traci biraju šta se vidi: lista narudžbi ili analitika (Faza 2).
+import { useState } from "react";
+import { AppBar, Box, Container, Tab, Tabs, Toolbar, Typography } from "@mui/material";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import ListaNarudzbi from "./narudzbe/ListaNarudzbi";
+import Analitika from "./analitika/Analitika";
+
+type Stranica = "narudzbe" | "analitika";
 
 export default function App() {
+  const [stranica, setStranica] = useState<Stranica>("narudzbe");
+
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
       <AppBar position="sticky">
@@ -23,9 +30,13 @@ export default function App() {
           >
             <ReceiptLongIcon fontSize="small" />
           </Box>
-          <Typography variant="h6" component="div" sx={{ flexGrow: 1, color: "primary.main" }}>
+          <Typography variant="h6" component="div" sx={{ color: "primary.main", mr: 3 }}>
             Narudžbe
           </Typography>
+          <Tabs value={stranica} onChange={(_e, nova: Stranica) => setStranica(nova)} sx={{ flexGrow: 1 }}>
+            <Tab label="Lista" value="narudzbe" />
+            <Tab label="Analitika" value="analitika" />
+          </Tabs>
           <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
             Distribucija pića i grickalica
           </Typography>
@@ -33,7 +44,7 @@ export default function App() {
       </AppBar>
 
       <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
-        <ListaNarudzbi />
+        {stranica === "narudzbe" ? <ListaNarudzbi /> : <Analitika />}
       </Container>
     </Box>
   );

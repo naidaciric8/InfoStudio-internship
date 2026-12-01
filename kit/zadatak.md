@@ -165,9 +165,9 @@ Radi redom po kontrolnoj listi. Kad nešto proradi, označi to u `kit/zadatak.md
 
 Upite piši u SQL-u i drži ih u repozitoriju.
 
-- [ ] Grafik prometa po mjesecima ([MUI X Charts](https://mui.com/x/react-charts/quickstart/)).
-- [ ] Tabela s top deset kupaca i top deset proizvoda po prometu.
-- [ ] Grafik prometa po vrsti kupca i po kategoriji, po mjesecima.
+- [x] Grafik prometa po mjesecima ([MUI X Charts](https://mui.com/x/react-charts/quickstart/)).
+- [x] Tabela s top deset kupaca i top deset proizvoda po prometu.
+- [x] Grafik prometa po vrsti kupca i po kategoriji, po mjesecima.
 - [ ] Lista narudžbi koje stoje u `U_OBRADI` ili `POSLATA` više od 7 dana od datuma narudžbe.
 - [ ] `ANALIZA.md` s tri do pet nalaza, svaki s brojem iz podataka.
 
