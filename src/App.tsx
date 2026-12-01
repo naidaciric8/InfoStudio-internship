@@ -6,7 +6,7 @@ import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import ListaNarudzbi from "./narudzbe/ListaNarudzbi";
 import Analitika from "./analitika/Analitika";
 
-type Stranica = "narudzbe" | "analitika";
+type Stranica = "narudzbe" | "kupci" | "proizvodi" | "analitika";
 
 export default function App() {
   const [stranica, setStranica] = useState<Stranica>("narudzbe");
@@ -31,20 +31,27 @@ export default function App() {
             <ReceiptLongIcon fontSize="small" />
           </Box>
           <Typography variant="h6" component="div" sx={{ color: "primary.main", mr: 3 }}>
-            Narudžbe
+            Distribucija
           </Typography>
-          <Tabs value={stranica} onChange={(_e, nova: Stranica) => setStranica(nova)} sx={{ flexGrow: 1 }}>
-            <Tab label="Lista" value="narudzbe" />
+          <Tabs
+            value={stranica}
+            onChange={(_e, nova: Stranica) => setStranica(nova)}
+            variant="scrollable"
+            sx={{ flexGrow: 1 }}
+          >
+            <Tab label="Narudžbe" value="narudzbe" />
+            <Tab label="Kupci" value="kupci" />
+            <Tab label="Proizvodi" value="proizvodi" />
             <Tab label="Analitika" value="analitika" />
           </Tabs>
-          <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
-            Distribucija pića i grickalica
-          </Typography>
         </Toolbar>
       </AppBar>
 
       <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
-        {stranica === "narudzbe" ? <ListaNarudzbi /> : <Analitika />}
+        {stranica === "narudzbe" && <ListaNarudzbi />}
+        {stranica === "kupci" && <Typography>Šifarnik kupaca: u izradi.</Typography>}
+        {stranica === "proizvodi" && <Typography>Šifarnik proizvoda: u izradi.</Typography>}
+        {stranica === "analitika" && <Analitika />}
       </Container>
     </Box>
   );
