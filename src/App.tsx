@@ -1,10 +1,11 @@
 // Osnovni raspored aplikacije: traka na vrhu i sadržaj stranice.
-// Tabovi u traci biraju šta se vidi: lista narudžbi ili analitika (Faza 2).
+// Tabovi u traci biraju šta se vidi: narudžbe, šifarnici (kupci, proizvodi) ili analitika (Faza 2).
 import { useState } from "react";
 import { AppBar, Box, Container, Tab, Tabs, Toolbar, Typography } from "@mui/material";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import ListaNarudzbi from "./narudzbe/ListaNarudzbi";
 import Analitika from "./analitika/Analitika";
+import ListaKupaca from "./sifarnici/ListaKupaca";
 
 type Stranica = "narudzbe" | "kupci" | "proizvodi" | "analitika";
 
@@ -49,7 +50,7 @@ export default function App() {
 
       <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
         {stranica === "narudzbe" && <ListaNarudzbi />}
-        {stranica === "kupci" && <Typography>Šifarnik kupaca: u izradi.</Typography>}
+        {stranica === "kupci" && <ListaKupaca />}
         {stranica === "proizvodi" && <Typography>Šifarnik proizvoda: u izradi.</Typography>}
         {stranica === "analitika" && <Analitika />}
       </Container>

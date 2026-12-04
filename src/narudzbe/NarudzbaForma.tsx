@@ -179,7 +179,7 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
           return handleSubmit(sacuvaj)(e);
         }}
         noValidate
-      >Ï
+      >
         <DialogTitle>{izmjenaId ? `Izmjena narudžbe ${brojIzmjene ?? ""}` : "Nova narudžba"}</DialogTitle>
         {ucitava && <LinearProgress />}
 
@@ -202,7 +202,7 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
               control={control}
               render={({ field, fieldState }) => (
                 <Autocomplete
-                  options={kupci}
+                  options={kupci.filter((k) => k.aktivan || k.id === field.value)}
                   value={kupci.find((k) => k.id === field.value) ?? null}
                   onChange={(_, kupac) => field.onChange(kupac?.id ?? 0)}
                   onBlur={field.onBlur}

@@ -9,3 +9,4 @@ __pycache__/
 # lozinke i ključevi su u .env.local
 .env*
 !.env.example
+_to_delete/

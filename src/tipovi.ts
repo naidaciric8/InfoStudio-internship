@@ -3,6 +3,8 @@
 // Statusi su definisani u shared/narudzba.ts (koristi ih i server), ovdje se samo prosljeđuju dalje.
 import type { NacinPlacanja, Status } from "../shared/narudzba";
 export { NACINI_PLACANJA, STATUSI, type NacinPlacanja, type Status } from "../shared/narudzba";
+import type { VrstaKupca } from "../shared/kupac";
+export { VRSTE_KUPCA, type VrstaKupca } from "../shared/kupac";
 
 // Red u listi narudžbi (GET /api/narudzbe)
 export type NarudzbaRed = {
@@ -45,7 +47,16 @@ export type NarudzbaDetalji = {
   ukupno: number;
 };
 
-export type Kupac = { id: number; sifra: string; naziv: string; vrsta: string; grad: string };
+
+export type Kupac = { id: number; sifra: string; naziv: string; vrsta: string; grad: string; aktivan: boolean };
+// Red u šifarniku kupaca (GET /api/kupci): kupac sa svim podacima i brojem njegovih narudžbi.
+export type KupacRed = Kupac & {
+  vrsta: VrstaKupca;
+  email: string | null;
+  kreiran: string; // "2023-03-28"
+  aktivan: boolean; // false = deaktiviran: ne nudi se u formi, ali stare narudžbe ostaju
+  broj_narudzbi: number;
+};
 
 export type Proizvod = {
   id: number;
