@@ -136,9 +136,9 @@ Radi redom po kontrolnoj listi. Kad nešto proradi, označi to u `kit/zadatak.md
 ### Početak
 
 - [x] `npm run baza` ispiše „Baza je spremna.“, a <http://localhost:5173> pokaže broj redova u tabelama.
-- [ ] SQLBolt, lekcije 1–17.
+- [x] SQLBolt, lekcije 1–17.
 - [x] `sql/prvi-upit.sql` vraća deset kupaca s najvećim prometom u zadnjoj godini podataka: naziv, broj narudžbi i promet, bez otkazanih narudžbi.
-- [ ] React Quick Start i Tutorial (Tic-Tac-Toe), u posebnom folderu, ne u ovom repozitoriju.
+- [x] React Quick Start i Tutorial (Tic-Tac-Toe), u posebnom folderu, ne u ovom repozitoriju.
 - [x] `GET /api/kupci` vraća prvih deset kupaca iz baze kao JSON.
 
 ### Faza 1: narudžbe
