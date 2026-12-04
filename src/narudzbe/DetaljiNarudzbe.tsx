@@ -30,7 +30,7 @@ import {
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import { api, porukaGreske } from "../api";
-import { formatDatum, formatKM, NACIN_PLACANJA_NAZIV, STATUS_NAZIV } from "../format";
+import { formatDatum, formatDatumVrijeme, formatKM, NACIN_PLACANJA_NAZIV, STATUS_NAZIV } from "../format";
 import type { NarudzbaDetalji, Status } from "../tipovi";
 import { DOZVOLJENI_PRELAZI } from "../../shared/narudzba";
 import StatusChip from "./StatusChip";
@@ -161,6 +161,13 @@ export default function DetaljiNarudzbe({ id, onClose, onObrisano, onStatusPromi
               <Podatak naziv="Način plaćanja" vrijednost={NACIN_PLACANJA_NAZIV[narudzba.nacin_placanja]} />
               <Podatak naziv="Broj stavki" vrijednost={String(narudzba.stavke.length)} />
             </Box>
+
+            {/* Audit trail: vidi se samo ako je narudžba poslije kreiranja mijenjana kroz formu. */}
+            {narudzba.izmijenjena && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: -2, mb: 3 }}>
+                Naknadno izmijenjena: {formatDatumVrijeme(narudzba.izmijenjena)}
+              </Typography>
+            )}
 
             {/* Promjena statusa */}
             <Box sx={{ mb: 3, p: 2, borderRadius: 2, bgcolor: "action.hover" }}>

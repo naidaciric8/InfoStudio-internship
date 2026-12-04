@@ -110,7 +110,7 @@ app.get("/api/narudzbe/:id", async (c) => {
 
   const zaglavlje = await pool.query(
     `SELECT n.id, n.broj, n.kupac_id, k.naziv AS kupac, k.grad AS kupac_grad,
-            n.datum, n.datum_isporuke, n.status, n.nacin_placanja, n.napomena
+            n.datum, n.datum_isporuke, n.status, n.nacin_placanja, n.napomena, n.izmijenjena
      FROM narudzbe n
      JOIN kupci k ON k.id = n.kupac_id
      WHERE n.id = $1`,
@@ -264,7 +264,7 @@ app.put("/api/narudzbe/:id", async (c) => {
     if (Object.keys(greske).length > 0) return { kod: 422 as const, greske };
 
     const azurirana = await client.query(
-      "UPDATE narudzbe SET kupac_id = $2, datum = $3, nacin_placanja = $4 WHERE id = $1 RETURNING id, broj, status",
+      "UPDATE narudzbe SET kupac_id = $2, datum = $3, nacin_placanja = $4, izmijenjena = now() WHERE id = $1 RETURNING id, broj, status",
       [id, narudzba.kupac_id, narudzba.datum, narudzba.nacin_placanja],
     );
     // Stavke: najjednostavnije je obrisati stare i upisati nove (sve je u istoj transakciji).

@@ -25,6 +25,13 @@ export function formatDatum(datum: string | null | undefined) {
   return `${dan}.${mjesec}.${godina}.`;
 }
 
+// Datum i vrijeme iz baze ("2026-12-04T13:05:00.000Z") po lokalnom vremenu → "04.12.2026. u 14:05"
+export function formatDatumVrijeme(vrijeme: string) {
+  const d = new Date(vrijeme);
+  const dvije = (n: number) => String(n).padStart(2, "0");
+  return `${dvije(d.getDate())}.${dvije(d.getMonth() + 1)}.${d.getFullYear()}. u ${dvije(d.getHours())}:${dvije(d.getMinutes())}`;
+}
+
 // Datum iz baze ("2025-12-31") kao Date u lokalnoj ponoći, za sortiranje i filter u Data Gridu.
 export function uDate(datum: string) {
   return new Date(`${datum}T00:00:00`);
