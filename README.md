@@ -72,6 +72,11 @@ Stranice **Kupci** i **Proizvodi** (tabovi u traci gore).
 - U formi proizvoda šifra se sama piše velikim slovima, a ako šifra već postoji, poruka se prikaže ispod polja.
 - Cijena proizvoda može imati najviše dvije decimale, kao i u bazi.
 
+Poboljšanja predložena nakon pregleda Faze 1 (odobrena):
+
+- **Napomena u formi za narudžbu**: polje za uputu dostavljaču ili knjigovodstvu (npr. „Ulaz iz dvorišta.“, „Dostava prije 9h.“). Kolona je postojala u bazi i vidjela se u detaljima, ali je nove narudžbe nisu mogle dobiti. Upisuje se i kod izmjene narudžbe.
+- **Upozorenje za cijenu**: kad se cijena u stavci razlikuje od cjenovnika, ispod polja narandžasto piše cijena iz cjenovnika (npr. „Cjenovnik: 0,85 KM“). Nije greška, jer posebna cijena je dozvoljena, ali pomaže uhvatiti grešku u kucanju (8,5 umjesto 0,85).
+
 ## Odluke (potvrdila mentorica)
 
 - Forma za novu narudžbu kao početni datum stavlja pravi današnji datum, a ne zadnji datum u podacima (31.12.2025.).
@@ -83,6 +88,7 @@ Stranice **Kupci** i **Proizvodi** (tabovi u traci gore).
 ## Šta još ne radi / nije urađeno
 
 - Faza 3 (pametni algoritmi) nije urađena.
+- Kopiranje narudžbe (dugme u detaljima koje otvori formu s istim kupcem i stavkama) je predloženo i odobreno, ali još nije urađeno.
 - Nema automatskih testova; testirano je ručno, po kontrolnoj listi.
 - `npm run baza` briše i sve narudžbe unesene kroz aplikaciju (tako je zamišljeno).
 - Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku. Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.

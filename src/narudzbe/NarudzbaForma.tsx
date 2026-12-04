@@ -361,6 +361,11 @@ function RedStavke({ indeks: i, control, proizvodi, moguceBrisanje, onProizvod, 
   const zauzeti = new Set(stavke.filter((_, j) => j !== i).map((s) => s.proizvod_id));
   const proizvod = proizvodi.find((p) => p.id === stavka?.proizvod_id);
 
+  // Upozorenje kad se upisana cijena razlikuje od cjenovnika, da se uhvati greška u kucanju (npr. 25 umjesto 2,50).
+  const cijena = stavka?.cijena_po_komadu;
+  const drugaCijena =
+    proizvod !== undefined && typeof cijena === "number" && !Number.isNaN(cijena) && Math.abs(cijena - proizvod.cijena) >= 0.005;
+
   return (
     <Box
       sx={{
@@ -412,7 +417,14 @@ function RedStavke({ indeks: i, control, proizvodi, moguceBrisanje, onProizvod, 
         korak={1}
         jedinica={proizvod?.jedinica_mjere}
       />
-      <BrojPolje control={control} name={`stavke.${i}.cijena_po_komadu`} label="Cijena" korak={0.01} jedinica="KM" />
+      <BrojPolje
+        control={control}
+        name={`stavke.${i}.cijena_po_komadu`}
+        label="Cijena"
+        korak={0.01}
+        jedinica="KM"
+        upozorenje={drugaCijena ? `Cjenovnik: ${formatKM(proizvod.cijena)}` : undefined}
+      />
       <BrojPolje control={control} name={`stavke.${i}.rabat_posto`} label="Rabat" korak={1} jedinica="%" />
 
       <Box sx={{ display: { xs: "none", md: "block" }, textAlign: "right", pt: 1 }}>
@@ -441,11 +453,12 @@ type BrojProps = {
   label: string;
   korak: number;
   jedinica?: string;
+  upozorenje?: string; // narandžasti tekst ispod polja (npr. cijena iz cjenovnika); greška ima prednost
 };
 
 // Polje za broj. TextField daje tekst, a šema očekuje broj: prazno polje postaje NaN,
 // pa Zod javi "Upiši ...". Tako "1.5" ostaje 1.5 i server/šema kažu da količina mora biti cijeli broj.
-function BrojPolje({ control, name, label, korak, jedinica }: BrojProps) {
+function BrojPolje({ control, name, label, korak, jedinica, upozorenje }: BrojProps) {
   return (
     <Controller
       name={name}
@@ -466,9 +479,10 @@ function BrojPolje({ control, name, label, korak, jedinica }: BrojProps) {
           size="small"
           required
           error={!!fieldState.error}
-          helperText={fieldState.error?.message}
+          helperText={fieldState.error?.message ?? upozorenje}
           slotProps={{
             htmlInput: { step: korak, min: 0 },
+            formHelperText: !fieldState.error && upozorenje ? { sx: { color: "warning.main" } } : undefined,
             input: jedinica ? { endAdornment: <InputAdornment position="end">{jedinica}</InputAdornment> } : undefined,
           }}
         />
