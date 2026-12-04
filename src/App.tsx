@@ -6,6 +6,7 @@ import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import ListaNarudzbi from "./narudzbe/ListaNarudzbi";
 import Analitika from "./analitika/Analitika";
 import ListaKupaca from "./sifarnici/ListaKupaca";
+import ListaProizvoda from "./sifarnici/ListaProizvoda";
 
 type Stranica = "narudzbe" | "kupci" | "proizvodi" | "analitika";
 
@@ -51,7 +52,7 @@ export default function App() {
       <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
         {stranica === "narudzbe" && <ListaNarudzbi />}
         {stranica === "kupci" && <ListaKupaca />}
-        {stranica === "proizvodi" && <Typography>Šifarnik proizvoda: u izradi.</Typography>}
+        {stranica === "proizvodi" && <ListaProizvoda />}
         {stranica === "analitika" && <Analitika />}
       </Container>
     </Box>

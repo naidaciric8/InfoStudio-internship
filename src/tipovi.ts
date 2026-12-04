@@ -58,6 +58,22 @@ export type KupacRed = Kupac & {
   broj_narudzbi: number;
 };
 
+// Red u šifarniku proizvoda (GET /api/proizvodi/svi): i neaktivni, s kategorijom i brojem stavki u narudžbama.
+export type ProizvodRed = {
+  id: number;
+  sifra: string;
+  naziv: string;
+  kategorija_id: number;
+  kategorija: string;
+  jedinica_mjere: string;
+  cijena: number;
+  aktivan: boolean;
+  broj_stavki: number;
+};
+
+// Kategorija proizvoda (GET /api/kategorije), za izbor u formi proizvoda.
+export type Kategorija = { id: number; naziv: string };
+
 export type Proizvod = {
   id: number;
   sifra: string;
