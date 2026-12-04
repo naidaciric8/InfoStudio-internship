@@ -72,7 +72,7 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
   } = useForm<NarudzbaUlaz>({
     resolver: zodResolver(NarudzbaSema),
     mode: "onTouched", // greška se pokaže kad korisnik napusti polje, ne dok tek kuca
-    defaultValues: { kupac_id: 0, datum: danas(), stavke: [praznaStavka()] },
+    defaultValues: { kupac_id: 0, datum: danas(), napomena: "", stavke: [praznaStavka()] },
   });
   const { fields, append, remove } = useFieldArray({ control, name: "stavke" });
 
@@ -80,7 +80,7 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
   // Kod izmjene se učita i narudžba, pa se forma popuni njenim podacima.
   useEffect(() => {
     if (!otvorena) return;
-    reset({ kupac_id: 0, datum: danas(), stavke: [praznaStavka()] });
+    reset({ kupac_id: 0, datum: danas(), napomena: "", stavke: [praznaStavka()] });
     setGreskaServera(null);
     setGreskaUcitavanja(null);
     setBrojIzmjene(null);
@@ -116,6 +116,7 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
           kupac_id: postojeca.kupac_id,
           datum: postojeca.datum,
           nacin_placanja: postojeca.nacin_placanja,
+          napomena: postojeca.napomena ?? "",
           // Postojeće stavke + jedan prazan red na kraju za novu stavku.
           stavke: [
             ...postojeca.stavke.map((s) => ({
@@ -308,6 +309,26 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
 
           <Divider sx={{ my: 2 }} />
           <Ukupno control={control} />
+
+          {/* Napomena za dostavljača ili knjigovodstvo, npr. "Dostava prije 9h." Nije obavezna. */}
+          <Controller
+            name="napomena"
+            control={control}
+            render={({ field, fieldState }) => (
+              <TextField
+                {...field}
+                value={field.value ?? ""}
+                label="Napomena"
+                placeholder="npr. Ulaz iz dvorišta. / Pozvati prije dostave."
+                multiline
+                minRows={2}
+                fullWidth
+                sx={{ mt: 3 }}
+                error={!!fieldState.error}
+                helperText={fieldState.error?.message ?? "Nije obavezno."}
+              />
+            )}
+          />
         </DialogContent>
 
         <DialogActions sx={{ px: 3, py: 2 }}>

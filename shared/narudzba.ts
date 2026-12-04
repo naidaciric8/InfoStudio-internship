@@ -45,6 +45,8 @@ export const NarudzbaSema = z
       .refine(postojiDatum, { error: "Datum nije ispravan." }),
     nacin_placanja: z.enum(NACINI_PLACANJA, { error: "Izaberi način plaćanja." }),
     stavke: z.array(StavkaSema, { error: "Dodaj bar jednu stavku." }).min(1, { error: "Dodaj bar jednu stavku." }),
+    // Napomena za dostavu ili naplatu (npr. "Ulaz iz dvorišta."). Nije obavezna; prazna se u bazu upiše kao null.
+    napomena: z.string().trim().max(255, { error: "Napomena može imati najviše 255 znakova." }).optional(),
   }, { error: "Zahtjev mora biti JSON objekat s narudžbom." })
   // Isti proizvod smije biti samo jednom. Greška ide na drugo (ponovljeno) pojavljivanje.
   .superRefine((narudzba, ctx) => {

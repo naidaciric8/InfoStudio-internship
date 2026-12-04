@@ -224,9 +224,9 @@ app.post("/api/narudzbe", async (c) => {
 
     const broj = await sljedeciBroj(client, narudzba.datum);
     const nova = await client.query(
-      `INSERT INTO narudzbe (broj, kupac_id, datum, nacin_placanja, status)
-       VALUES ($1, $2, $3, $4, 'KREIRANA') RETURNING id, broj, status`,
-      [broj, narudzba.kupac_id, narudzba.datum, narudzba.nacin_placanja],
+      `INSERT INTO narudzbe (broj, kupac_id, datum, nacin_placanja, napomena, status)
+       VALUES ($1, $2, $3, $4, $5, 'KREIRANA') RETURNING id, broj, status`,
+      [broj, narudzba.kupac_id, narudzba.datum, narudzba.nacin_placanja, narudzba.napomena || null],
     );
     await upisiStavke(client, nova.rows[0].id, narudzba.stavke);
     return { narudzba: nova.rows[0] };
@@ -264,8 +264,8 @@ app.put("/api/narudzbe/:id", async (c) => {
     if (Object.keys(greske).length > 0) return { kod: 422 as const, greske };
 
     const azurirana = await client.query(
-      "UPDATE narudzbe SET kupac_id = $2, datum = $3, nacin_placanja = $4, izmijenjena = now() WHERE id = $1 RETURNING id, broj, status",
-      [id, narudzba.kupac_id, narudzba.datum, narudzba.nacin_placanja],
+      "UPDATE narudzbe SET kupac_id = $2, datum = $3, nacin_placanja = $4, napomena = $5, izmijenjena = now() WHERE id = $1 RETURNING id, broj, status",
+      [id, narudzba.kupac_id, narudzba.datum, narudzba.nacin_placanja, narudzba.napomena || null],
     );
     // Stavke: najjednostavnije je obrisati stare i upisati nove (sve je u istoj transakciji).
     await client.query("DELETE FROM stavke_narudzbe WHERE narudzba_id = $1", [id]);
