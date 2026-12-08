@@ -1,4 +1,6 @@
+-- Top 10 kupaca po prometu, bez otkazanih narudžbi. id treba za klik na kupca (otvara njegove detalje).
 select
+  k.id,
   k.naziv,
   k.vrsta,
   k.grad,

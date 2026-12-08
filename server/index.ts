@@ -625,6 +625,13 @@ app.get("/api/analitika/promet-po-kategoriji", async (c) => {
   return c.json(rezultat.rows);
 });
 
+// KPI kartice: promet i broj narudžbi po mjesecima, za zadnjih 12 mjeseci (sql/kpi.sql).
+app.get("/api/analitika/kpi", async (c) => {
+  const upit = readFileSync("sql/kpi.sql", "utf8");
+  const rezultat = await pool.query(upit);
+  return c.json(rezultat.rows);
+});
+
 app.get("/api/analitika/narudzbe-koje-stoje", async (c) => {
   const upit = readFileSync("sql/narudzbe-koje-stoje.sql", "utf8");
   const rezultat = await pool.query(upit);

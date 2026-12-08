@@ -45,6 +45,23 @@ Stranica **Analitika** (tab u traci gore). Svaki upit je u folderu `sql/`, a ser
 - Promjena statusa dvoklikom u tabeli: nude se samo dozvoljeni sljedeći statusi i izmjena se odmah sačuva.
 - U formi se sam otvori novi red stavke kad se izabere proizvod u zadnjem redu, a prazan red se ne sprema.
 
+## Dorade po drugom pregledu (ujednačeni ekrani i analitika)
+
+Isto ponašanje na svim ekranima s tabelom (Narudžbe, Kupci, Proizvodi):
+
+- Pretraga je uvijek vidljiva iznad tabele, na mjestu gdje je bila lupa (zajednička traka `src/zajednicko/TrakaTabele.tsx`).
+- Klik na red otvara detalje. Novi su detalji kupca (podaci, promet i njegove narudžbe) i detalji proizvoda (prodana količina, promet i narudžbe u kojima se pojavljuje).
+- Dvoklik na status ga mijenja: status narudžbe, a kod kupaca i proizvoda aktivan / neaktivan.
+- Olovka otvara formu za izmjenu, a isto dugme „Izmijeni“ postoji i u detaljima.
+- Ispod svake tabele je kratko uputstvo, a proizvodi su na početku sortirani po nazivu, kao kupci.
+
+Analitika, po uzoru na MUI Dashboard template:
+
+- Na vrhu KPI kartice: promet, broj narudžbi i prosječna narudžba za zadnji mjesec u podacima, s promjenom u odnosu na prethodni mjesec i malim grafom trenda za 12 mjeseci (`sql/kpi.sql`), i broj narudžbi koje stoje duže od 7 dana.
+- Grafovi i tabele su u Grid rasporedu, jedno pored drugog, kompaktnije. Novi je donut chart s udjelom vrsta kupaca u prometu.
+- Dok se podaci učitavaju, grafovi pokazuju „Učitavanje…“, a tabele sive redove. Kod greške se prikazuje poruka (zajednički hook `src/analitika/useAnalitika.ts`).
+- Klik na kupca u top 10 otvara iste detalje kupca kao na ekranu Kupci.
+
 ## Šifarnici
 
 Stranice **Kupci** i **Proizvodi** (tabovi u traci gore).
@@ -85,21 +102,28 @@ Poboljšanja predložena nakon pregleda Faze 1 (odobrena):
 - Kupci i proizvodi se deaktiviraju umjesto brisanja, da podaci ostanu za historiju i analize.
 - Audit trail za sada bilježi samo kad je narudžba izmijenjena. Računa se izmjena kroz formu (kupac, datum, stavke); promjena statusa ima svoj tok i ne upisuje se kao izmjena.
 
+Odluke iz drugog pregleda (još nisu potvrđene):
+
+- KPI kartice pokazuju zadnji mjesec u podacima i promjenu u odnosu na prethodni mjesec. Kad se doda filter perioda, pratit će izabrani period.
+- Jedan klik na status u tabeli ne otvara detalje, jer se status mijenja dvoklikom (isto pravilo na svim ekranima).
+
 ## Šta još ne radi / nije urađeno
 
 - Faza 3 (pametni algoritmi) nije urađena.
+- Filter perioda na analitici (npr. zadnjih 30 dana, 3 ili 12 mjeseci) još nije urađen.
 - Kopiranje narudžbe (dugme u detaljima koje otvori formu s istim kupcem i stavkama) je predloženo i odobreno, ali još nije urađeno.
 - Nema automatskih testova; testirano je ručno, po kontrolnoj listi.
 - `npm run baza` briše i sve narudžbe unesene kroz aplikaciju (tako je zamišljeno).
-- Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku. Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.
+- Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku (i pomjere „zadnji mjesec“ u KPI karticama). Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.
 
 ## Struktura
 
 - `server/index.ts`: sve API rute (Hono), `server/db.ts`: veza s bazom i transakcije
 - `shared/narudzba.ts`: pravila za narudžbu (Zod), statusi i načini plaćanja; koriste ih i forma i server
 - `src/narudzbe/`: lista, detalji i forma
-- `src/analitika/`: stranica Analitika, grafikoni i tabele
+- `src/analitika/`: stranica Analitika, KPI kartice, grafikoni i tabele
 - `shared/kupac.ts`, `shared/proizvod.ts`: pravila za kupca i proizvod (Zod)
-- `src/sifarnici/`: stranice i forme za kupce i proizvode
+- `src/sifarnici/`: stranice, forme i detalji za kupce i proizvode
+- `src/zajednicko/`: dijelovi koje koristi više ekrana (traka s pretragom, izbor aktivan / neaktivan, prikaz podatka u detaljima)
 - `migracije/`: promjene šeme baze
 - `sql/`: SQL upiti (`prvi-upit.sql` i upiti za analitiku)

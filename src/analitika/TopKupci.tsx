@@ -1,4 +1,5 @@
 // Faza 2: tabela s 10 kupaca s najvećim prometom. Upit je u sql/top-kupci.sql.
+import { useState } from "react";
 import {
   Alert,
   Paper,
@@ -14,13 +15,15 @@ import {
 import { formatKM, VRSTA_KUPCA_NAZIV } from "../format";
 import type { VrstaKupca } from "../tipovi";
 import { useAnalitika } from "./useAnalitika";
+import DetaljiKupca from "../sifarnici/DetaljiKupca";
 
 // Jedan red iz upita (iste kolone kao u select dijelu SQL-a).
-type KupacPromet = { naziv: string; vrsta: VrstaKupca; grad: string; broj_narudzbi: number; promet: number };
+type KupacPromet = { id: number; naziv: string; vrsta: VrstaKupca; grad: string; broj_narudzbi: number; promet: number };
 
 export default function TopKupci() {
   // Podatke, učitavanje i grešku daje zajednički hook.
   const { podaci, ucitava, greska } = useAnalitika<KupacPromet[]>("/api/analitika/top-kupci");
+  const [odabraniId, setOdabraniId] = useState<number | null>(null); // kupac čiji su detalji otvoreni
 
   return (
     <Paper variant="outlined" sx={{ p: 2, height: "100%" }}>
@@ -57,7 +60,8 @@ export default function TopKupci() {
               </TableRow>
             ) : (
               podaci?.map((k, i) => (
-                <TableRow key={`${k.naziv}-${k.grad}`}>
+                // Klik na kupca otvara njegove detalje i narudžbe, isti dijalog kao na ekranu Kupci.
+                <TableRow key={k.id} hover onClick={() => setOdabraniId(k.id)} sx={{ cursor: "pointer" }}>
                   <TableCell>{i + 1}</TableCell>
                   <TableCell>
                     {k.naziv}
@@ -76,6 +80,9 @@ export default function TopKupci() {
           </TableBody>
         </Table>
       </TableContainer>
+
+      {/* Bez onIzmijeni: ovdje su detalji samo za pregled, izmjena je na ekranu Kupci. */}
+      <DetaljiKupca id={odabraniId} onClose={() => setOdabraniId(null)} />
     </Paper>
   );
 }
