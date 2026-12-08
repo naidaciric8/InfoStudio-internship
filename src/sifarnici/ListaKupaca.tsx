@@ -14,6 +14,7 @@ import { VRSTE_KUPCA, type KupacRed } from "../tipovi";
 import KupacForma from "./KupacForma";
 import TrakaTabele from "../zajednicko/TrakaTabele";
 import DetaljiKupca from "./DetaljiKupca";
+import AktivanIzbor from "../zajednicko/AktivanIzbor";
 
 // Širine su odabrane tako da sve kolone, i dugmad na kraju, stanu na laptop bez pomjeranja tabele udesno.
 const kolone: GridColDef<KupacRed>[] = [
@@ -43,6 +44,8 @@ const kolone: GridColDef<KupacRed>[] = [
     headerName: "Status",
     type: "boolean", // filter nudi da/ne, a ćelija pokazuje čip umjesto kvačice
     width: 110,
+    editable: true, // dvoklik otvara padajuću listu Aktivan / Neaktivan (isto kao status u listi narudžbi)
+    renderEditCell: (p) => <AktivanIzbor {...p} />,
     renderCell: ({ value }) =>
       value ? (
         <Chip label="Aktivan" color="success" size="small" variant="outlined" />
@@ -98,6 +101,19 @@ export default function ListaKupaca() {
     } catch (e) {
       javi(`Promjena nije uspjela: ${porukaGreske(e)}`, true);
     }
+  }
+
+  // Dvoklik na status u tabeli: Data Grid pozove ovo kad korisnik izabere Aktivan ili Neaktivan.
+  // Ako server odbije (baci grešku), Data Grid sam vrati staru vrijednost u ćeliju.
+  async function sacuvajAktivan(novi: KupacRed, stari: KupacRed) {
+    if (novi.aktivan === stari.aktivan) return stari;
+    await api(`/api/kupci/${novi.id}/aktivan`, {
+      method: "PATCH",
+      body: JSON.stringify({ aktivan: novi.aktivan }),
+    });
+    javi(novi.aktivan ? `Kupac ${novi.naziv} je ponovo aktivan.` : `Kupac ${novi.naziv} je deaktiviran.`);
+    ucitaj();
+    return novi;
   }
 
   // Sve kolone + na kraju dva dugmeta: olovka (izmjena) i deaktiviraj / ponovo aktiviraj.
@@ -163,10 +179,12 @@ export default function ListaKupaca() {
           loading={ucitava}
           showToolbar
           slots={{ toolbar: TrakaTabele }}
-          // Klik na red otvara detalje kupca, osim klika na dugmad u zadnjoj koloni.
+          // Klik na red otvara detalje kupca, osim na dugmad i na status (status se mijenja dvoklikom).
           onCellClick={(p) => {
-            if (p.field !== "akcije") setOdabraniId(p.row.id);
+            if (p.field !== "akcije" && p.field !== "aktivan") setOdabraniId(p.row.id);
           }}
+          processRowUpdate={sacuvajAktivan}
+          onProcessRowUpdateError={(e) => javi(`Promjena nije uspjela: ${porukaGreske(e)}`, true)}
           initialState={{
             sorting: { sortModel: [{ field: "naziv", sort: "asc" }] },
             pagination: { paginationModel: { pageSize: 25 } },
@@ -180,6 +198,12 @@ export default function ListaKupaca() {
           sx={{ "& .neaktivan": { color: "text.disabled" } }}
         />
       </Paper>
+
+      <Box sx={{ mt: 1 }}>
+        <Typography variant="caption" color="text.secondary">
+          Klikni na kupca da vidiš detalje i njegove narudžbe. Dvoklik na status ga mijenja, a olovka otvara izmjenu.
+        </Typography>
+      </Box>
 
       {/* Detalji kupca: otvara ih klik na red. Izmijeni zatvori detalje i otvori formu, kao kod narudžbi. */}
       <DetaljiKupca

@@ -14,6 +14,7 @@ import type { ProizvodRed } from "../tipovi";
 import ProizvodForma from "./ProizvodForma";
 import TrakaTabele from "../zajednicko/TrakaTabele";
 import DetaljiProizvoda from "./DetaljiProizvoda";
+import AktivanIzbor from "../zajednicko/AktivanIzbor";
 
 // Širine su odabrane tako da sve kolone, i dugmad na kraju, stanu na laptop bez pomjeranja tabele udesno.
 const kolone: GridColDef<ProizvodRed>[] = [
@@ -34,6 +35,8 @@ const kolone: GridColDef<ProizvodRed>[] = [
         headerName: "Status",
         type: "boolean", // filter nudi da/ne, a ćelija pokazuje čip umjesto kvačice
         width: 110,
+        editable: true, // dvoklik otvara padajuću listu Aktivan / Neaktivan (isto kao status u listi narudžbi)
+        renderEditCell: (p) => <AktivanIzbor {...p} />,
         renderCell: ({ value }) =>
             value ? (
                 <Chip label="Aktivan" color="success" size="small" variant="outlined" />
@@ -89,6 +92,19 @@ export default function ListaProizvoda() {
         } catch (e) {
             javi(`Promjena nije uspjela: ${porukaGreske(e)}`, true);
         }
+    }
+
+    // Dvoklik na status u tabeli: Data Grid pozove ovo kad korisnik izabere Aktivan ili Neaktivan.
+    // Ako server odbije (baci grešku), Data Grid sam vrati staru vrijednost u ćeliju.
+    async function sacuvajAktivan(novi: ProizvodRed, stari: ProizvodRed) {
+        if (novi.aktivan === stari.aktivan) return stari;
+        await api(`/api/proizvodi/${novi.id}/aktivan`, {
+            method: "PATCH",
+            body: JSON.stringify({ aktivan: novi.aktivan }),
+        });
+        javi(novi.aktivan ? `Proizvod ${novi.sifra} je ponovo aktivan.` : `Proizvod ${novi.sifra} je deaktiviran.`);
+        ucitaj();
+        return novi;
     }
 
     // Sve kolone + na kraju dva dugmeta: olovka (izmjena) i deaktiviraj / ponovo aktiviraj.
@@ -154,11 +170,14 @@ export default function ListaProizvoda() {
                     loading={ucitava}
                     showToolbar
                     slots={{ toolbar: TrakaTabele }}
-                    // Klik na red otvara detalje proizvoda, osim klika na dugmad u zadnjoj koloni.
+                    // Klik na red otvara detalje proizvoda, osim na dugmad i na status (status se mijenja dvoklikom).
                     onCellClick={(p) => {
-                        if (p.field !== "akcije") setOdabraniId(p.row.id);
+                        if (p.field !== "akcije" && p.field !== "aktivan") setOdabraniId(p.row.id);
                     }}
+                    processRowUpdate={sacuvajAktivan}
+                    onProcessRowUpdateError={(e) => javi(`Promjena nije uspjela: ${porukaGreske(e)}`, true)}
                     initialState={{
+                        sorting: { sortModel: [{ field: "naziv", sort: "asc" }] },
                         pagination: { paginationModel: { pageSize: 25 } },
                     }}
                     pageSizeOptions={[10, 25, 50, 100]}
@@ -170,6 +189,12 @@ export default function ListaProizvoda() {
                     sx={{ "& .neaktivan": { color: "text.disabled" } }}
                 />
             </Paper>
+
+            <Box sx={{ mt: 1 }}>
+                <Typography variant="caption" color="text.secondary">
+                    Klikni na proizvod da vidiš detalje i narudžbe u kojima se pojavljuje. Dvoklik na status ga mijenja, a olovka otvara izmjenu.
+                </Typography>
+            </Box>
 
             {/* Detalji proizvoda: otvara ih klik na red. Izmijeni zatvori detalje i otvori formu, kao kod kupaca. */}
             <DetaljiProizvoda

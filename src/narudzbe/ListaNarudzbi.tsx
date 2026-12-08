@@ -361,7 +361,7 @@ export default function ListaNarudzbi() {
 
       <Box sx={{ mt: 1 }}>
         <Typography variant="caption" color="text.secondary">
-          Klikni na narudžbu da vidiš stavke. Dvoklik na status ga mijenja, a kanta briše kreiranu narudžbu.
+          Klikni na narudžbu da vidiš detalje i stavke. Dvoklik na status ga mijenja, olovka otvara izmjenu, a kanta briše kreiranu narudžbu.
         </Typography>
       </Box>
 
