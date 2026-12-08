@@ -1,5 +1,6 @@
 // Šifarnik kupaca: svi kupci u Data Gridu, sa sortiranjem, filterom i pretragom.
-// Dugme "Novi kupac" i olovka u redu otvaraju istu formu (KupacForma), a drugo dugme u redu deaktivira kupca.
+// Klik na red otvara detalje kupca. Dugme "Novi kupac" i olovka u redu otvaraju istu formu (KupacForma),
+// a drugo dugme u redu deaktivira kupca.
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, Button, Chip, Paper, Snackbar, Stack, Tooltip, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -12,6 +13,7 @@ import { formatDatum, uDate, VRSTA_KUPCA_NAZIV } from "../format";
 import { VRSTE_KUPCA, type KupacRed } from "../tipovi";
 import KupacForma from "./KupacForma";
 import TrakaTabele from "../zajednicko/TrakaTabele";
+import DetaljiKupca from "./DetaljiKupca";
 
 // Širine su odabrane tako da sve kolone, i dugmad na kraju, stanu na laptop bez pomjeranja tabele udesno.
 const kolone: GridColDef<KupacRed>[] = [
@@ -54,6 +56,7 @@ export default function ListaKupaca() {
   const [kupci, setKupci] = useState<KupacRed[]>([]);
   const [ucitava, setUcitava] = useState(true);
   const [greska, setGreska] = useState<string | null>(null);
+  const [odabraniId, setOdabraniId] = useState<number | null>(null); // kupac čiji su detalji otvoreni (null = zatvoreno)
 
   // Forma: da li je otvorena i koji kupac se mijenja. Poruka: tekst dole na ekranu i da li je greška (crvena).
   const [formaOtvorena, setFormaOtvorena] = useState(false);
@@ -160,6 +163,10 @@ export default function ListaKupaca() {
           loading={ucitava}
           showToolbar
           slots={{ toolbar: TrakaTabele }}
+          // Klik na red otvara detalje kupca, osim klika na dugmad u zadnjoj koloni.
+          onCellClick={(p) => {
+            if (p.field !== "akcije") setOdabraniId(p.row.id);
+          }}
           initialState={{
             sorting: { sortModel: [{ field: "naziv", sort: "asc" }] },
             pagination: { paginationModel: { pageSize: 25 } },
@@ -173,6 +180,17 @@ export default function ListaKupaca() {
           sx={{ "& .neaktivan": { color: "text.disabled" } }}
         />
       </Paper>
+
+      {/* Detalji kupca: otvara ih klik na red. Izmijeni zatvori detalje i otvori formu, kao kod narudžbi. */}
+      <DetaljiKupca
+        id={odabraniId}
+        onClose={() => setOdabraniId(null)}
+        onIzmijeni={(id) => {
+          setOdabraniId(null);
+          const kupac = kupci.find((k) => k.id === id);
+          if (kupac) otvoriFormu(kupac);
+        }}
+      />
 
       {/* Ista forma za novog kupca i za izmjenu. Poslije snimanja se tabela ponovo učita. */}
       <KupacForma

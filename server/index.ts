@@ -71,11 +71,29 @@ app.get("/api/kupci/:id", async (c) => {
     return c.json({ poruka: "Neispravan zahtjev.", polja: poljaIzZoda(ulaz.error) }, 400);
   }
   const r = await pool.query(
-    "select id, sifra, naziv, vrsta, grad, email, kreiran from kupci where id = $1",
+    "select id, sifra, naziv, vrsta, grad, email, kreiran, aktivan from kupci where id = $1",
     [ulaz.data.id],
   );
   if (r.rows.length === 0) return c.json({ poruka: "Kupac ne postoji." }, 404);
   return c.json(r.rows[0]);
+});
+
+// Sve narudžbe jednog kupca, za detalje kupca: najnovije prve, s iznosom (isti izraz kao u listi narudžbi).
+app.get("/api/kupci/:id/narudzbe", async (c) => {
+  const ulaz = IdParametri.safeParse({ id: c.req.param("id") });
+  if (!ulaz.success) {
+    return c.json({ poruka: "Neispravan zahtjev.", polja: poljaIzZoda(ulaz.error) }, 400);
+  }
+  const r = await pool.query(
+    `SELECT n.id, n.broj, n.datum, n.status, coalesce(sum(${IZNOS_STAVKE}), 0) AS iznos
+     FROM narudzbe n
+     LEFT JOIN stavke_narudzbe s ON s.narudzba_id = n.id
+     WHERE n.kupac_id = $1
+     GROUP BY n.id
+     ORDER BY n.datum DESC, n.id DESC`,
+    [ulaz.data.id],
+  );
+  return c.json(r.rows);
 });
 
 // Sve narudžbe za listu: broj, kupac, datum, status i ukupan iznos.
