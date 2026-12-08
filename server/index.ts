@@ -468,6 +468,45 @@ app.get("/api/proizvodi/svi", async (c) => {
   return c.json(rezultat.rows);
 });
 
+// Jedan proizvod, za detalje proizvoda: isti podaci kao u šifarniku (GET /api/proizvodi/svi).
+// VAŽNO: ova ruta mora biti ISPOD /api/proizvodi/svi. Inače bi "svi" bio shvaćen kao :id i server bi vratio 400.
+app.get("/api/proizvodi/:id", async (c) => {
+  const ulaz = IdParametri.safeParse({ id: c.req.param("id") });
+  if (!ulaz.success) {
+    return c.json({ poruka: "Neispravan zahtjev.", polja: poljaIzZoda(ulaz.error) }, 400);
+  }
+  const r = await pool.query(
+    `SELECT p.id, p.sifra, p.naziv, p.kategorija_id, k.naziv AS kategorija,
+            p.jedinica_mjere, p.cijena, p.aktivan,
+            (SELECT count(*)::int FROM stavke_narudzbe s WHERE s.proizvod_id = p.id) AS broj_stavki
+     FROM proizvodi p
+     JOIN kategorije k ON k.id = p.kategorija_id
+     WHERE p.id = $1`,
+    [ulaz.data.id],
+  );
+  if (r.rows.length === 0) return c.json({ poruka: "Proizvod ne postoji." }, 404);
+  return c.json(r.rows[0]);
+});
+
+// Sve stavke u kojima se proizvod pojavljuje, s podacima o narudžbi: najnovije prve.
+app.get("/api/proizvodi/:id/narudzbe", async (c) => {
+  const ulaz = IdParametri.safeParse({ id: c.req.param("id") });
+  if (!ulaz.success) {
+    return c.json({ poruka: "Neispravan zahtjev.", polja: poljaIzZoda(ulaz.error) }, 400);
+  }
+  const r = await pool.query(
+    `SELECT s.id, n.id AS narudzba_id, n.broj, k.naziv AS kupac, n.datum, n.status,
+            s.kolicina, s.cijena_po_komadu, s.rabat_posto, ${IZNOS_STAVKE} AS iznos
+     FROM stavke_narudzbe s
+     JOIN narudzbe n ON n.id = s.narudzba_id
+     JOIN kupci k    ON k.id = n.kupac_id
+     WHERE s.proizvod_id = $1
+     ORDER BY n.datum DESC, n.id DESC`,
+    [ulaz.data.id],
+  );
+  return c.json(r.rows);
+});
+
 // Sve kategorije, za izbor u formi proizvoda.
 app.get("/api/kategorije", async (c) => {
   const rezultat = await pool.query("SELECT id, naziv FROM kategorije ORDER BY naziv");

@@ -1,5 +1,6 @@
 // Šifarnik proizvoda: svi proizvodi (i neaktivni) u Data Gridu, sa sortiranjem, filterom i pretragom.
-// Isti obrazac kao ListaKupaca: "Novi proizvod" i olovka otvaraju ProizvodForma, a drugo dugme deaktivira proizvod.
+// Isti obrazac kao ListaKupaca: klik na red otvara detalje, "Novi proizvod" i olovka otvaraju ProizvodForma,
+// a drugo dugme deaktivira proizvod.
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, Button, Chip, Paper, Snackbar, Stack, Tooltip, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -12,6 +13,7 @@ import { formatKM } from "../format";
 import type { ProizvodRed } from "../tipovi";
 import ProizvodForma from "./ProizvodForma";
 import TrakaTabele from "../zajednicko/TrakaTabele";
+import DetaljiProizvoda from "./DetaljiProizvoda";
 
 // Širine su odabrane tako da sve kolone, i dugmad na kraju, stanu na laptop bez pomjeranja tabele udesno.
 const kolone: GridColDef<ProizvodRed>[] = [
@@ -45,6 +47,7 @@ export default function ListaProizvoda() {
     const [proizvodi, setProizvodi] = useState<ProizvodRed[]>([]);
     const [ucitava, setUcitava] = useState(true);
     const [greska, setGreska] = useState<string | null>(null);
+    const [odabraniId, setOdabraniId] = useState<number | null>(null); // proizvod čiji su detalji otvoreni (null = zatvoreno)
 
     // Forma: da li je otvorena i koji proizvod se mijenja. Poruka: tekst dole na ekranu i da li je greška (crvena).
     const [formaOtvorena, setFormaOtvorena] = useState(false);
@@ -151,6 +154,10 @@ export default function ListaProizvoda() {
                     loading={ucitava}
                     showToolbar
                     slots={{ toolbar: TrakaTabele }}
+                    // Klik na red otvara detalje proizvoda, osim klika na dugmad u zadnjoj koloni.
+                    onCellClick={(p) => {
+                        if (p.field !== "akcije") setOdabraniId(p.row.id);
+                    }}
                     initialState={{
                         pagination: { paginationModel: { pageSize: 25 } },
                     }}
@@ -163,6 +170,17 @@ export default function ListaProizvoda() {
                     sx={{ "& .neaktivan": { color: "text.disabled" } }}
                 />
             </Paper>
+
+            {/* Detalji proizvoda: otvara ih klik na red. Izmijeni zatvori detalje i otvori formu, kao kod kupaca. */}
+            <DetaljiProizvoda
+                id={odabraniId}
+                onClose={() => setOdabraniId(null)}
+                onIzmijeni={(id) => {
+                    setOdabraniId(null);
+                    const proizvod = proizvodi.find((p) => p.id === id);
+                    if (proizvod) otvoriFormu(proizvod);
+                }}
+            />
 
             {/* Ista forma za novi proizvod i za izmjenu. Poslije snimanja se tabela ponovo učita. */}
             <ProizvodForma
