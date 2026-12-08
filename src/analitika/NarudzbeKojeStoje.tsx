@@ -1,8 +1,8 @@
 // Narudžbe koje stoje u obradi ili su poslate duže od 7 dana. Upit: sql/narudzbe-koje-stoje.sql.
-import { useEffect, useState } from "react";
 import {
     Alert,
     Paper,
+    Skeleton,
     Table,
     TableBody,
     TableCell,
@@ -11,10 +11,10 @@ import {
     TableRow,
     Typography,
 } from "@mui/material";
-import { api, porukaGreske } from "../api";
 import { formatDatum } from "../format";
 import type { Status } from "../tipovi";
 import StatusChip from "../narudzbe/StatusChip";
+import { useAnalitika } from "./useAnalitika";
 
 type NarudzbaKojaStoji = {
     id: number;
@@ -26,19 +26,13 @@ type NarudzbaKojaStoji = {
 };
 
 export default function NarudzbeKojeStoje() {
-    const [narudzbe, setNarudzbe] = useState<NarudzbaKojaStoji[]>([]);
-    const [greska, setGreska] = useState<string | null>(null);
-
-    useEffect(() => {
-        api<NarudzbaKojaStoji[]>("/api/analitika/narudzbe-koje-stoje")
-            .then(setNarudzbe)
-            .catch((e) => setGreska(porukaGreske(e)));
-    }, []);
+    // Podatke, učitavanje i grešku daje zajednički hook.
+    const { podaci, ucitava, greska } = useAnalitika<NarudzbaKojaStoji[]>("/api/analitika/narudzbe-koje-stoje");
 
     return (
         <Paper sx={{ p: 2 }}>
             <Typography variant="h6" gutterBottom>
-                Narudžbe koje stoje duže od 7 dana ({narudzbe.length})
+                Narudžbe koje stoje duže od 7 dana ({podaci?.length ?? 0})
             </Typography>
             {greska && <Alert severity="error">Podaci se nisu učitali: {greska}</Alert>}
             <TableContainer>
@@ -53,17 +47,34 @@ export default function NarudzbeKojeStoje() {
                         </TableRow>
                     </TableHead>
                     <TableBody>
-                        {narudzbe.map((n) => (
-                            <TableRow key={n.id}>
-                                <TableCell>{n.broj}</TableCell>
-                                <TableCell>{n.kupac}</TableCell>
-                                <TableCell>{formatDatum(n.datum)}</TableCell>
-                                <TableCell>
-                                    <StatusChip status={n.status} />
+                        {ucitava && !podaci ? (
+                            // Prvo učitavanje: 5 sivih redova umjesto prazne tabele.
+                            Array.from({ length: 5 }, (_, i) => (
+                                <TableRow key={i}>
+                                    <TableCell colSpan={5}>
+                                        <Skeleton />
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        ) : podaci?.length === 0 ? (
+                            <TableRow>
+                                <TableCell colSpan={5} align="center" sx={{ color: "text.secondary" }}>
+                                    Nema narudžbi koje čekaju duže od 7 dana.
                                 </TableCell>
-                                <TableCell align="right">{n.dana_ceka}</TableCell>
                             </TableRow>
-                        ))}
+                        ) : (
+                            podaci?.map((n) => (
+                                <TableRow key={n.id}>
+                                    <TableCell>{n.broj}</TableCell>
+                                    <TableCell>{n.kupac}</TableCell>
+                                    <TableCell>{formatDatum(n.datum)}</TableCell>
+                                    <TableCell>
+                                        <StatusChip status={n.status} />
+                                    </TableCell>
+                                    <TableCell align="right">{n.dana_ceka}</TableCell>
+                                </TableRow>
+                            ))
+                        )}
                     </TableBody>
                 </Table>
             </TableContainer>

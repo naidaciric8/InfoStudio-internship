@@ -1,8 +1,9 @@
 // Faza 2: tabela s 10 kupaca s najvećim prometom. Upit je u sql/top-kupci.sql.
-import { useEffect, useState } from "react";
+
 import {
   Alert,
   Paper,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -11,21 +12,15 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
-import { api, porukaGreske } from "../api";
-import { formatKM } from "../format";
 
+import { formatKM } from "../format";
+import { useAnalitika } from "./useAnalitika";
 // Jedan red iz upita (iste kolone kao u select dijelu SQL-a).
 type KupacPromet = { naziv: string; vrsta: string; grad: string; broj_narudzbi: number; promet: number };
 
 export default function TopKupci() {
-  const [kupci, setKupci] = useState<KupacPromet[]>([]);
-  const [greska, setGreska] = useState<string | null>(null);
-
-  useEffect(() => {
-    api<KupacPromet[]>("/api/analitika/top-kupci")
-      .then(setKupci)
-      .catch((e) => setGreska(porukaGreske(e)));
-  }, []);
+  // Podatke, učitavanje i grešku daje zajednički hook.
+  const { podaci, ucitava, greska } = useAnalitika<KupacPromet[]>("/api/analitika/top-kupci");
 
   return (
     <Paper sx={{ p: 2, flex: 1, minWidth: 0 }}>
@@ -45,22 +40,39 @@ export default function TopKupci() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {kupci.map((k, i) => (
-              <TableRow key={`${k.naziv}-${k.grad}`}>
-                <TableCell>{i + 1}</TableCell>
-                <TableCell>
-                  {k.naziv}
-                  <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                    {k.vrsta}
-                  </Typography>
-                </TableCell>
-                <TableCell>{k.grad}</TableCell>
-                <TableCell align="right">{k.broj_narudzbi}</TableCell>
-                <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                  {formatKM(k.promet)}
+            {ucitava && !podaci ? (
+              // Prvo učitavanje: 10 sivih redova umjesto prazne tabele.
+              Array.from({ length: 10 }, (_, i) => (
+                <TableRow key={i}>
+                  <TableCell colSpan={5}>
+                    <Skeleton />
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : podaci?.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5} align="center" sx={{ color: "text.secondary" }}>
+                  Nema podataka za izabrani period.
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              podaci?.map((k, i) => (
+                <TableRow key={`${k.naziv}-${k.grad}`}>
+                  <TableCell>{i + 1}</TableCell>
+                  <TableCell>
+                    {k.naziv}
+                    <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                      {k.vrsta}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>{k.grad}</TableCell>
+                  <TableCell align="right">{k.broj_narudzbi}</TableCell>
+                  <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                    {formatKM(k.promet)}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </TableContainer>
