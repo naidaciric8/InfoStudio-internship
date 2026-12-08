@@ -11,6 +11,7 @@ import { api, porukaGreske } from "../api";
 import { formatDatum, uDate, VRSTA_KUPCA_NAZIV } from "../format";
 import { VRSTE_KUPCA, type KupacRed } from "../tipovi";
 import KupacForma from "./KupacForma";
+import TrakaTabele from "../zajednicko/TrakaTabele";
 
 // Širine su odabrane tako da sve kolone, i dugmad na kraju, stanu na laptop bez pomjeranja tabele udesno.
 const kolone: GridColDef<KupacRed>[] = [
@@ -158,6 +159,7 @@ export default function ListaKupaca() {
           columns={koloneSaAkcijama}
           loading={ucitava}
           showToolbar
+          slots={{ toolbar: TrakaTabele }}
           initialState={{
             sorting: { sortModel: [{ field: "naziv", sort: "asc" }] },
             pagination: { paginationModel: { pageSize: 25 } },

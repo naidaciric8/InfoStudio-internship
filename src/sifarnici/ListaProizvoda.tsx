@@ -11,6 +11,7 @@ import { api, porukaGreske } from "../api";
 import { formatKM } from "../format";
 import type { ProizvodRed } from "../tipovi";
 import ProizvodForma from "./ProizvodForma";
+import TrakaTabele from "../zajednicko/TrakaTabele";
 
 // Širine su odabrane tako da sve kolone, i dugmad na kraju, stanu na laptop bez pomjeranja tabele udesno.
 const kolone: GridColDef<ProizvodRed>[] = [
@@ -149,6 +150,7 @@ export default function ListaProizvoda() {
                     columns={koloneSaAkcijama}
                     loading={ucitava}
                     showToolbar
+                    slots={{ toolbar: TrakaTabele }}
                     initialState={{
                         pagination: { paginationModel: { pageSize: 25 } },
                     }}

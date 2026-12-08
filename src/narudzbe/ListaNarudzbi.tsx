@@ -13,6 +13,7 @@ import { NACINI_PLACANJA, STATUSI, type NarudzbaRed, type Status } from "../tipo
 import DetaljiNarudzbe from "./DetaljiNarudzbe";
 import NarudzbaForma from "./NarudzbaForma";
 import StatusChip from "./StatusChip";
+import TrakaTabele from "../zajednicko/TrakaTabele";
 
 // Padajuća lista za status u tabeli (dvoklik). Čim korisnik izabere, izmjena se završi i sačuva,
 // bez dodatnog klika pored ćelije. Nudi trenutni status i dozvoljene sljedeće.
@@ -334,6 +335,7 @@ export default function ListaNarudzbi() {
           columnHeaderHeight={naMobitelu ? 0 : 56}
           loading={ucitava}
           showToolbar
+          slots={{ toolbar: TrakaTabele }}
           filterModel={filter}
           onFilterModelChange={setFilter}
           // Klik na red otvara detalje, osim na kantu i na status (status se mijenja dvoklikom).
