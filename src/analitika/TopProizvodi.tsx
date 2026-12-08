@@ -22,8 +22,8 @@ export default function TopProizvodi() {
   const { podaci, ucitava, greska } = useAnalitika<ProizvodPromet[]>("/api/analitika/top-proizvodi");
 
   return (
-    <Paper sx={{ p: 2, flex: 1, minWidth: 0 }}>
-      <Typography variant="h6" gutterBottom>
+    <Paper variant="outlined" sx={{ p: 2, height: "100%" }}>
+      <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mb: 1 }}>
         Top 10 proizvoda
       </Typography>
       {greska && <Alert severity="error">Podaci se nisu učitali: {greska}</Alert>}

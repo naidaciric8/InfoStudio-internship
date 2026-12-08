@@ -1,7 +1,10 @@
-// Faza 2: stranica Analitika. Ovdje se slažu svi grafikoni i tabele, jedan ispod drugog.
-import { Stack } from "@mui/material";
+// Faza 2: stranica Analitika, složena kao dashboard (po uzoru na MUI Dashboard template).
+// Gore promet po mjesecima i udio po vrsti kupca, ispod dva grafa jedan pored drugog, pa top 10 tabele
+// i narudžbe koje stoje. Grid: na mobitelu (xs) sve ide jedno ispod drugog, a na većem ekranu (md) jedno pored drugog.
+import { Box, Grid, Typography } from "@mui/material";
 import PrometPoGrupi, { type Grupa } from "./PrometPoGrupi";
 import PrometPoMjesecima from "./PrometPoMjesecima";
+import UdioPoGrupi from "./UdioPoGrupi";
 import TopKupci from "./TopKupci";
 import TopProizvodi from "./TopProizvodi";
 import NarudzbeKojeStoje from "./NarudzbeKojeStoje";
@@ -27,24 +30,50 @@ const KATEGORIJE: Grupa[] = [
 
 export default function Analitika() {
   return (
-    <Stack spacing={3}>
-      <PrometPoMjesecima />
-      {/* Dvije tabele: na mobitelu jedna ispod druge, na većem ekranu jedna pored druge. */}
-      <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
-        <TopKupci />
-        <TopProizvodi />
-      </Stack>
-      <PrometPoGrupi
-        naslov="Promet po vrsti kupca"
-        adresa="/api/analitika/promet-po-vrsti-kupca"
-        grupe={VRSTE_KUPACA}
-      />
-      <PrometPoGrupi
-        naslov="Promet po kategoriji"
-        adresa="/api/analitika/promet-po-kategoriji"
-        grupe={KATEGORIJE}
-      />
-      <NarudzbeKojeStoje />
-    </Stack>
+    <>
+      {/* Naslov kao na ostalim stranicama (Narudžbe, Kupci, Proizvodi) */}
+      <Box sx={{ mb: 2 }}>
+        <Typography variant="h5" component="h1">
+          Analitika
+        </Typography>
+        <Typography color="text.secondary">Pregled prodaje: promet, najbolji kupci i proizvodi.</Typography>
+      </Box>
+
+      {/* size = koliko od 12 kolona zauzima dio: 12 je cijela širina, 6 pola, 8 dvije trećine, 4 jedna trećina. */}
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, md: 8 }}>
+          <PrometPoMjesecima />
+        </Grid>
+        <Grid size={{ xs: 12, md: 4 }}>
+          <UdioPoGrupi
+            naslov="Udio po vrsti kupca"
+            adresa="/api/analitika/promet-po-vrsti-kupca"
+            grupe={VRSTE_KUPACA}
+          />
+        </Grid>
+
+        <Grid size={{ xs: 12, md: 6 }}>
+          <PrometPoGrupi
+            naslov="Promet po vrsti kupca"
+            adresa="/api/analitika/promet-po-vrsti-kupca"
+            grupe={VRSTE_KUPACA}
+          />
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <PrometPoGrupi naslov="Promet po kategoriji" adresa="/api/analitika/promet-po-kategoriji" grupe={KATEGORIJE} />
+        </Grid>
+
+        <Grid size={{ xs: 12, md: 6 }}>
+          <TopKupci />
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <TopProizvodi />
+        </Grid>
+
+        <Grid size={12}>
+          <NarudzbeKojeStoje />
+        </Grid>
+      </Grid>
+    </>
   );
 }

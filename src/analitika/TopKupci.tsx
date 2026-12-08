@@ -1,5 +1,4 @@
 // Faza 2: tabela s 10 kupaca s najvećim prometom. Upit je u sql/top-kupci.sql.
-
 import {
   Alert,
   Paper,
@@ -12,19 +11,20 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
-
-import { formatKM } from "../format";
+import { formatKM, VRSTA_KUPCA_NAZIV } from "../format";
+import type { VrstaKupca } from "../tipovi";
 import { useAnalitika } from "./useAnalitika";
+
 // Jedan red iz upita (iste kolone kao u select dijelu SQL-a).
-type KupacPromet = { naziv: string; vrsta: string; grad: string; broj_narudzbi: number; promet: number };
+type KupacPromet = { naziv: string; vrsta: VrstaKupca; grad: string; broj_narudzbi: number; promet: number };
 
 export default function TopKupci() {
   // Podatke, učitavanje i grešku daje zajednički hook.
   const { podaci, ucitava, greska } = useAnalitika<KupacPromet[]>("/api/analitika/top-kupci");
 
   return (
-    <Paper sx={{ p: 2, flex: 1, minWidth: 0 }}>
-      <Typography variant="h6" gutterBottom>
+    <Paper variant="outlined" sx={{ p: 2, height: "100%" }}>
+      <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mb: 1 }}>
         Top 10 kupaca
       </Typography>
       {greska && <Alert severity="error">Podaci se nisu učitali: {greska}</Alert>}
@@ -62,7 +62,7 @@ export default function TopKupci() {
                   <TableCell>
                     {k.naziv}
                     <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                      {k.vrsta}
+                      {VRSTA_KUPCA_NAZIV[k.vrsta]}
                     </Typography>
                   </TableCell>
                   <TableCell>{k.grad}</TableCell>

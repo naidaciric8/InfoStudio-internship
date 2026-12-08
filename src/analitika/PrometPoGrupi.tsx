@@ -22,25 +22,28 @@ export default function PrometPoGrupi({ naslov, adresa, grupe }: Props) {
     const { podaci, ucitava, greska } = useAnalitika<Red[]>(adresa);
 
     return (
-        <Paper sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>
+        <Paper variant="outlined" sx={{ p: 2, height: "100%" }}>
+            <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600, mb: 1 }}>
                 {naslov}
             </Typography>
-            {greska && <Alert severity="error">Podaci se nisu učitali: {greska}</Alert>}
-            <BarChart
-                dataset={podaci ?? []}
-                loading={ucitava}
-                localeText={TEKST_GRAFA}
-                xAxis={[{ scaleType: "band", dataKey: "mjesec" }]}
-                yAxis={[{ valueFormatter: (v: number) => formatBrojOsa(v) }]}
-                series={grupe.map((g) => ({
-                    dataKey: g.kljuc,
-                    label: g.naziv,
-                    stack: "ukupno",
-                    valueFormatter: (v: number | null) => formatKM(v ?? 0),
-                }))}
-                height={360}
-            />
+            {greska ? (
+                <Alert severity="error">Podaci se nisu učitali: {greska}</Alert>
+            ) : (
+                <BarChart
+                    dataset={podaci ?? []}
+                    loading={ucitava}
+                    localeText={TEKST_GRAFA}
+                    xAxis={[{ scaleType: "band", dataKey: "mjesec" }]}
+                    yAxis={[{ valueFormatter: (v: number) => formatBrojOsa(v) }]}
+                    series={grupe.map((g) => ({
+                        dataKey: g.kljuc,
+                        label: g.naziv,
+                        stack: "ukupno",
+                        valueFormatter: (v: number | null) => formatKM(v ?? 0),
+                    }))}
+                    height={260}
+                />
+            )}
         </Paper>
     );
 }
