@@ -38,6 +38,13 @@ Stranica **Analitika** (tab u traci gore). Svaki upit je u folderu `sql/`, a ser
 - Narudžbe koje stoje u `U_OBRADI` ili `POSLATA` više od 7 dana (`sql/narudzbe-koje-stoje.sql`). „Danas“ je zadnji datum u podacima.
 - Nalazi iz podataka su u `ANALIZA.md`.
 
+## Šta radi (Faza 3: prognoza, u toku)
+
+Python skripta u folderu `prognoza/` (paketi preko `uv`). Pokreće se iz tog foldera: `cd prognoza`, pa `uv run main.py`. Connection string čita iz `../.env.local`.
+
+- Iz baze pročita prodane količine po sedmici i kategoriji (`sql/sedmicne-kolicine.sql`). Svaka kategorija ima svaku sedmicu, a sedmica bez prodaje ima 0. Uzimaju se samo cijele sedmice (zadnji datum u podacima je srijeda, pa se ta sedmica izostavlja).
+- Jednostavna prognoza: zadnjih 12 sedmica pogađa kao istu sedmicu prošle godine i izmjeri grešku (MAE) po kategoriji. Ukupni MAE je 197,7 komada sedmično, a greška je od 28 % (voda) do 82 % (ugostiteljski potrošni). To je mjerilo koje Chronos-2 treba pobijediti.
+
 ## Dorade po komentarima nakon pregleda
 
 - Navigaciona traka gore: Narudžbe, Kupci, Proizvodi, Analitika.
@@ -115,7 +122,7 @@ Odluke iz drugog pregleda (još nisu potvrđene):
 
 ## Šta još ne radi / nije urađeno
 
-- Faza 3 (pametni algoritmi) nije urađena.
+- Faza 3: urađene su prve dvije stavke (sedmične količine i jednostavna prognoza). Prognoza s Chronos-2, upis u tabelu `prognoze`, grafik i asistent još nisu urađeni.
 - Nema automatskih testova; testirano je ručno, po kontrolnoj listi.
 - `npm run baza` briše i sve narudžbe unesene kroz aplikaciju (tako je zamišljeno).
 - Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku (i pomjere „danas“ od kojeg se računa filter perioda, pa npr. „30 dana“ pokaže samo njih). Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.
@@ -132,3 +139,4 @@ Odluke iz drugog pregleda (još nisu potvrđene):
 - `src/zajednicko/`: dijelovi koje koristi više ekrana (traka s pretragom, izbor aktivan / neaktivan, prikaz podatka u detaljima)
 - `migracije/`: promjene šeme baze
 - `sql/`: SQL upiti (`prvi-upit.sql` i upiti za analitiku)
+- `prognoza/`: Python skripta za prognozu (Faza 3), upit u `sql/sedmicne-kolicine.sql`
