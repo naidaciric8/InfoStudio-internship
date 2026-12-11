@@ -1,9 +1,9 @@
--- KPI kartice na analitici: promet i broj narudžbi po mjesecima, za zadnjih 12 mjeseci podataka.
+-- KPI kartice, mali graf trenda: promet i broj narudžbi po mjesecima, u izabranom periodu.
 -- "Danas" je zadnji datum u podacima, kao u ostalim upitima. Otkazane narudžbe ne ulaze.
--- Frontend iz ovoga uzme zadnji mjesec (veliki broj), pretposljednji (promjena) i svih 12 (mali graf).
+-- $1 = period kao interval (npr. '3 months'), null = svi podaci.
 
 with granica as (
-  select date_trunc('month', max(datum))::date as zadnji_mjesec from narudzbe
+  select max(datum) as danas from narudzbe
 ),
 -- Prvo iznos svake narudžbe, da se svaka narudžba broji jednom (a ne jednom po stavci).
 iznosi as (
@@ -22,6 +22,6 @@ select
   round(sum(i.iznos), 2)      as promet
 from iznosi i
 cross join granica g
-where i.datum >= g.zadnji_mjesec - interval '11 months'
+where ($1::interval is null or i.datum > g.danas - $1::interval)
 group by mjesec
 order by mjesec;

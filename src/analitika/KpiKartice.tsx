@@ -1,49 +1,57 @@
-// Red KPI kartica na vrhu analitike: zadnji mjesec u podacima, promjena u odnosu na prethodni mjesec
-// i trend za zadnjih 12 mjeseci. Podaci: /api/analitika/kpi (sql/kpi.sql) i /api/analitika/narudzbe-koje-stoje.
+// Red KPI kartica na vrhu analitike: zbir za izabrani period, promjena u odnosu na prethodni period
+// iste dužine i trend po mjesecima. Podaci: /api/analitika/kpi-ukupno (sql/kpi-ukupno.sql),
+// /api/analitika/kpi (sql/kpi.sql) i /api/analitika/narudzbe-koje-stoje.
+import { useContext } from "react";
 import { Alert, Grid } from "@mui/material";
 import { formatKM } from "../format";
+import type { Period } from "../../shared/analitika";
 import StatKartica from "./StatKartica";
-import { useAnalitika } from "./useAnalitika";
+import { PeriodKontekst, useAnalitika } from "./useAnalitika";
 
-// Jedan red iz sql/kpi.sql
+// Jedan red iz sql/kpi.sql (za mali graf trenda)
 type MjesecKpi = { mjesec: string; broj_narudzbi: number; promet: number };
+// Jedini red iz sql/kpi-ukupno.sql. Prethodni promet je null kad prethodnog perioda nema (period "sve").
+type UkupnoKpi = {
+    broj_narudzbi: number;
+    promet: number;
+    prethodni_broj_narudzbi: number;
+    prethodni_promet: number | null;
+};
 // Iz liste narudžbi koje stoje trebaju nam samo broj i najduže čekanje.
 type NarudzbaKojaStoji = { id: number; dana_ceka: number };
 
-const MJESECI = [
-    "januar", "februar", "mart", "april", "maj", "juni",
-    "juli", "august", "septembar", "oktobar", "novembar", "decembar",
-];
+// Sitni tekst ispod velikog broja: na koji se period broj odnosi.
+const OPIS_PERIODA: Record<Period, string> = {
+    "30d": "zadnjih 30 dana, u odnosu na prethodnih 30",
+    "3m": "zadnja 3 mjeseca, u odnosu na prethodna 3",
+    "12m": "zadnjih 12 mjeseci, u odnosu na prethodnih 12",
+    sve: "svi podaci",
+};
 
-// "2025-12" → "decembar 2025."
-function nazivMjeseca(mjesec: string) {
-    const [godina, broj] = mjesec.split("-");
-    return `${MJESECI[Number(broj) - 1]} ${godina}.`;
-}
-
-// Promjena u procentima, zaokružena na cijeli broj. Ako nema prethodnog mjeseca (ili je 0), nema ni promjene.
-function promjena(sada: number, prije: number | undefined) {
+// Promjena u procentima, zaokružena na cijeli broj. Ako nema prethodnog perioda (ili je 0), nema ni promjene.
+function promjena(sada: number, prije: number | null | undefined) {
     if (!prije) return null;
     return Math.round(((sada - prije) / prije) * 100);
 }
 
-// Prosječna vrijednost narudžbe u jednom mjesecu.
-function prosjek(m: MjesecKpi | undefined) {
-    return m && m.broj_narudzbi > 0 ? m.promet / m.broj_narudzbi : 0;
+// Prosječna vrijednost narudžbe: promet podijeljen brojem narudžbi.
+function prosjek(promet: number | null | undefined, broj: number | undefined) {
+    return promet && broj ? promet / broj : 0;
 }
 
 export default function KpiKartice() {
+    const period = useContext(PeriodKontekst);
+    const ukupno = useAnalitika<UkupnoKpi[]>("/api/analitika/kpi-ukupno");
     const kpi = useAnalitika<MjesecKpi[]>("/api/analitika/kpi");
     const stoje = useAnalitika<NarudzbaKojaStoji[]>("/api/analitika/narudzbe-koje-stoje");
 
+    const u = ukupno.podaci?.[0]; // upit uvijek vrati tačno jedan red
     const mjeseci = kpi.podaci ?? [];
-    const zadnji = mjeseci.at(-1); // zadnji mjesec u podacima
-    const prethodni = mjeseci.at(-2); // mjesec prije njega
-    const opis = zadnji ? `${nazivMjeseca(zadnji.mjesec)}, u odnosu na prethodni mjesec` : "";
+    const opis = OPIS_PERIODA[period];
     // null = još se učitava (siva traka); "—" = učitano, ali nema podataka.
-    const prikazi = (tekst: string | undefined) => tekst ?? (kpi.ucitava ? null : "—");
+    const prikazi = (tekst: string | undefined) => tekst ?? (ukupno.ucitava ? null : "—");
 
-    if (kpi.greska) return <Alert severity="error">Ključni brojevi se nisu učitali: {kpi.greska}</Alert>;
+    if (ukupno.greska) return <Alert severity="error">Ključni brojevi se nisu učitali: {ukupno.greska}</Alert>;
 
     return (
         // Na mobitelu jedna kartica u redu, na tabletu dvije, na laptopu sve četiri.
@@ -51,32 +59,39 @@ export default function KpiKartice() {
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <StatKartica
                     naslov="Promet"
-                    vrijednost={prikazi(zadnji && formatKM(zadnji.promet))}
+                    vrijednost={prikazi(u && formatKM(u.promet))}
                     opis={opis}
-                    promjena={zadnji ? promjena(zadnji.promet, prethodni?.promet) : null}
+                    promjena={u ? promjena(u.promet, u.prethodni_promet) : null}
                     trend={mjeseci.map((m) => m.promet)}
                 />
             </Grid>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <StatKartica
                     naslov="Broj narudžbi"
-                    vrijednost={prikazi(zadnji && String(zadnji.broj_narudzbi))}
+                    vrijednost={prikazi(u && String(u.broj_narudzbi))}
                     opis={opis}
-                    promjena={zadnji ? promjena(zadnji.broj_narudzbi, prethodni?.broj_narudzbi) : null}
+                    promjena={u ? promjena(u.broj_narudzbi, u.prethodni_broj_narudzbi) : null}
                     trend={mjeseci.map((m) => m.broj_narudzbi)}
                 />
             </Grid>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <StatKartica
                     naslov="Prosječna narudžba"
-                    vrijednost={prikazi(zadnji && formatKM(prosjek(zadnji)))}
+                    vrijednost={prikazi(u && formatKM(prosjek(u.promet, u.broj_narudzbi)))}
                     opis={opis}
-                    promjena={zadnji ? promjena(prosjek(zadnji), prosjek(prethodni)) : null}
-                    trend={mjeseci.map((m) => prosjek(m))}
+                    promjena={
+                        u
+                            ? promjena(
+                                prosjek(u.promet, u.broj_narudzbi),
+                                prosjek(u.prethodni_promet, u.prethodni_broj_narudzbi),
+                            )
+                            : null
+                    }
+                    trend={mjeseci.map((m) => prosjek(m.promet, m.broj_narudzbi))}
                 />
             </Grid>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                {/* Ova kartica ne gleda mjesec, nego trenutno stanje, pa nema promjenu ni trend. */}
+                {/* Ova kartica ne gleda period, nego trenutno stanje, pa nema promjenu ni trend. */}
                 <StatKartica
                     naslov="Stoje duže od 7 dana"
                     vrijednost={stoje.podaci ? String(stoje.podaci.length) : stoje.ucitava ? null : "—"}

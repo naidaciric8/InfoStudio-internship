@@ -1,6 +1,8 @@
 -- Promet po vrsti kupca, po mjesecima, bez otkazanih narudžbi.
 -- Jedan red po mjesecu, a za svaku vrstu kupca posebna kolona (tako ga grafikon odmah razumije).
-
+with granica as (
+  select max(datum) as danas from narudzbe -- "danas" je zadnji datum u podacima
+)
 select
   to_char(n.datum, 'YYYY-MM') as mjesec,
   round(sum(s.kolicina * s.cijena_po_komadu * (1 - s.rabat_posto / 100)) filter (where k.vrsta = 'KAFIC'), 2)       as kafic,
@@ -11,6 +13,8 @@ select
 from narudzbe n
 join kupci k           on k.id = n.kupac_id
 join stavke_narudzbe s on s.narudzba_id = n.id
+cross join granica g
 where n.status <> 'OTKAZANA'
+  and ($1::interval is null or n.datum > g.danas - $1::interval) -- samo izabrani period
 group by mjesec
 order by mjesec;
