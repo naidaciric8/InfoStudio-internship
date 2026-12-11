@@ -5,7 +5,7 @@ import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogC
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/DeleteOutlined";
 import EditIcon from "@mui/icons-material/EditOutlined";
-import { DataGrid, GridActionsCellItem, useGridApiContext, type GridColDef, type GridColumnVisibilityModel, type GridFilterModel, type GridRenderEditCellParams } from "@mui/x-data-grid";
+import { DataGrid, useGridApiContext, type GridColDef, type GridColumnVisibilityModel, type GridFilterModel, type GridRenderEditCellParams } from "@mui/x-data-grid";
 import { api, porukaGreske } from "../api";
 import { formatDatum, formatKM, NACIN_PLACANJA_NAZIV, STATUS_NAZIV, uDate } from "../format";
 import { DOZVOLJENI_PRELAZI } from "../../shared/narudzba";
@@ -14,6 +14,7 @@ import DetaljiNarudzbe from "./DetaljiNarudzbe";
 import NarudzbaForma from "./NarudzbaForma";
 import StatusChip from "./StatusChip";
 import TrakaTabele from "../zajednicko/TrakaTabele";
+import AkcijaSOblacicem from "../zajednicko/AkcijaSOblacicem";
 
 // Padajuća lista za status u tabeli (dvoklik). Čim korisnik izabere, izmjena se završi i sačuva,
 // bez dodatnog klika pored ćelije. Nudi trenutni status i dozvoljene sljedeće.
@@ -64,11 +65,22 @@ const kolone: GridColDef<NarudzbaRed>[] = [
       const opcije = row ? [row.status, ...DOZVOLJENI_PRELAZI[row.status]] : [...STATUSI];
       return opcije.map((s) => ({ value: s, label: STATUS_NAZIV[s] }));
     },
-    renderCell: (p) => <StatusChip status={p.row.status} />,
+    // Oblačić objašnjava status: kod Isporučene i Otkazane da se više ne mijenja, inače kako se mijenja.
+    renderCell: (p) => (
+      <Tooltip
+        title={
+          DOZVOLJENI_PRELAZI[p.row.status].length === 0
+            ? `${STATUS_NAZIV[p.row.status]} narudžba se više ne može mijenjati`
+            : "Dvoklik mijenja status"
+        }
+      >
+        <span>
+          <StatusChip status={p.row.status} />
+        </span>
+      </Tooltip>
+    ),
     renderEditCell: (p) => <StatusIzbor {...p} />,
   },
-
-
   {
     field: "nacin_placanja",
     headerName: "Plaćanje",
@@ -142,6 +154,7 @@ export default function ListaNarudzbi() {
   const [filter, setFilter] = useState<GridFilterModel>({ items: [] });
   const [formaOtvorena, setFormaOtvorena] = useState(false);
   const [izmjenaId, setIzmjenaId] = useState<number | null>(null); // null = forma za novu narudžbu
+  const [kopijaOdId, setKopijaOdId] = useState<number | null>(null); // narudžba koja se kopira u novu
   // Poruka dole na ekranu: tekst i da li je greška (crvena) ili uspjeh (zelena).
   const [poruka, setPoruka] = useState<{ tekst: string; greska: boolean } | null>(null);
   const javi = (tekst: string, greska = false) => setPoruka({ tekst, greska });
@@ -213,33 +226,30 @@ export default function ListaNarudzbi() {
         type: "actions",
         headerName: "",
         width: 100,
-        // Tooltip = oblačić kad pređeš mišem. <span> je potreban jer isključeno (sivo) dugme ne reaguje na miš.
+        // Olovka i kanta, svaka s oblačićem. Kad narudžba nije kreirana, dugme je sivo i oblačić kaže zašto.
         getActions: ({ row }) => {
           const kreirana = row.status === "KREIRANA";
           return [
-            <Tooltip key="izmijeni" title={kreirana ? "Izmijeni" : "Mijenjati se mogu samo kreirane narudžbe"}>
-              <span>
-                <GridActionsCellItem
-                  icon={<EditIcon />}
-                  label="Izmijeni"
-                  disabled={!kreirana}
-                  onClick={() => {
-                    setIzmjenaId(row.id); // ista forma kao za novu, ali popunjena ovom narudžbom
-                    setFormaOtvorena(true);
-                  }}
-                />
-              </span>
-            </Tooltip>,
-            <Tooltip key="obrisi" title={kreirana ? "Obriši" : "Brisati se mogu samo kreirane narudžbe"}>
-              <span>
-                <GridActionsCellItem
-                  icon={<DeleteIcon />}
-                  label="Obriši"
-                  disabled={!kreirana}
-                  onClick={() => setZaBrisanje(row)}
-                />
-              </span>
-            </Tooltip>,
+            <AkcijaSOblacicem
+              key="izmijeni"
+              oblacic={kreirana ? "Izmijeni" : "Mijenjati se mogu samo kreirane narudžbe"}
+              icon={<EditIcon />}
+              label="Izmijeni"
+              disabled={!kreirana}
+              onClick={() => {
+                setIzmjenaId(row.id); // ista forma kao za novu, ali popunjena ovom narudžbom
+                setKopijaOdId(null);
+                setFormaOtvorena(true);
+              }}
+            />,
+            <AkcijaSOblacicem
+              key="obrisi"
+              oblacic={kreirana ? "Obriši" : "Brisati se mogu samo kreirane narudžbe"}
+              icon={<DeleteIcon />}
+              label="Obriši"
+              disabled={!kreirana}
+              onClick={() => setZaBrisanje(row)}
+            />,
           ];
         },
       },
@@ -286,6 +296,7 @@ export default function ListaNarudzbi() {
           startIcon={<AddIcon />}
           onClick={() => {
             setIzmjenaId(null); // nova narudžba, ne izmjena
+            setKopijaOdId(null); // i ne kopija, nego prazna forma
             setFormaOtvorena(true);
           }}
         >
@@ -380,6 +391,13 @@ export default function ListaNarudzbi() {
         onIzmijeni={(id) => {
           setOdabranaId(null); // zatvori detalje
           setIzmjenaId(id); // ista forma kao za novu, ali popunjena ovom narudžbom
+          setKopijaOdId(null);
+          setFormaOtvorena(true);
+        }}
+        onKopiraj={(id) => {
+          setOdabranaId(null); // zatvori detalje
+          setIzmjenaId(null); // sprema se kao NOVA narudžba
+          setKopijaOdId(id); // forma se popuni kupcem i stavkama ove narudžbe
           setFormaOtvorena(true);
         }}
       />
@@ -387,6 +405,7 @@ export default function ListaNarudzbi() {
       <NarudzbaForma
         otvorena={formaOtvorena}
         izmjenaId={izmjenaId}
+        kopijaOdId={kopijaOdId}
         onClose={() => setFormaOtvorena(false)}
         onSacuvano={(broj) => {
           setFormaOtvorena(false);

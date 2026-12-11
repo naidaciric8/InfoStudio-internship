@@ -37,6 +37,7 @@ import { iznosStavke, NACINI_PLACANJA, NarudzbaSema, type NarudzbaUlaz, type Sta
 type Props = {
   otvorena: boolean;
   izmjenaId?: number | null; // id narudžbe koja se mijenja; null ili bez ovoga = nova narudžba
+  kopijaOdId?: number | null; // id narudžbe koja se kopira: nova narudžba s istim kupcem i stavkama
   onClose: () => void;
   onSacuvano: (broj: string) => void;
 };
@@ -50,7 +51,7 @@ function danas() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onSacuvano }: Props) {
+export default function NarudzbaForma({ otvorena, izmjenaId = null, kopijaOdId = null, onClose, onSacuvano }: Props) {
   const theme = useTheme();
   const naMobitelu = useMediaQuery(theme.breakpoints.down("sm"));
 
@@ -60,6 +61,8 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
   const [greskaUcitavanja, setGreskaUcitavanja] = useState<string | null>(null);
   const [greskaServera, setGreskaServera] = useState<string | null>(null);
   const [brojIzmjene, setBrojIzmjene] = useState<string | null>(null); // broj narudžbe koja se mijenja (za naslov)
+  const [brojKopije, setBrojKopije] = useState<string | null>(null); // broj narudžbe koja se kopira (za naslov)
+  const [izostavljeni, setIzostavljeni] = useState<string[]>([]); // neaktivni proizvodi koji nisu kopirani
 
   const {
     control,
@@ -84,11 +87,15 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
     setGreskaServera(null);
     setGreskaUcitavanja(null);
     setBrojIzmjene(null);
+    setBrojKopije(null);
+    setIzostavljeni([]);
     setUcitava(true);
+    // Narudžba čiji se podaci učitavaju u formu: ona koja se mijenja ili ona koja se kopira.
+    const izvorId = izmjenaId ?? kopijaOdId;
     Promise.all([
       api<Kupac[]>("/api/kupci"),
       api<Proizvod[]>("/api/proizvodi"),
-      izmjenaId ? api<NarudzbaDetalji>(`/api/narudzbe/${izmjenaId}`) : Promise.resolve(null),
+      izvorId ? api<NarudzbaDetalji>(`/api/narudzbe/${izvorId}`) : Promise.resolve(null),
     ])
       .then(([k, p, postojeca]) => {
         setKupci(k);
@@ -96,6 +103,34 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
           setProizvodi(p);
           return;
         }
+
+        if (!izmjenaId) {
+          // KOPIJA: nova narudžba s istim kupcem, napomenom i stavkama. Datum je današnji, a način
+          // plaćanja se bira ponovo (kao kod svake nove narudžbe). Cijene su današnje iz cjenovnika,
+          // a proizvodi koji više nisu aktivni se ne kopiraju.
+          const cjenovnik = new Map(p.map((x) => [x.id, x]));
+          setProizvodi(p);
+          setBrojKopije(postojeca.broj);
+          setIzostavljeni(postojeca.stavke.filter((s) => !cjenovnik.has(s.proizvod_id)).map((s) => s.proizvod));
+          reset({
+            kupac_id: postojeca.kupac_id,
+            datum: danas(),
+            napomena: postojeca.napomena ?? "",
+            stavke: [
+              ...postojeca.stavke
+                .filter((s) => cjenovnik.has(s.proizvod_id))
+                .map((s) => ({
+                  proizvod_id: s.proizvod_id,
+                  kolicina: s.kolicina,
+                  cijena_po_komadu: cjenovnik.get(s.proizvod_id)!.cijena,
+                  rabat_posto: s.rabat_posto,
+                })),
+              praznaStavka(),
+            ],
+          });
+          return;
+        }
+
         // Proizvod iz stare narudžbe koji više nije aktivan nije u cjenovniku, pa ga dodajemo u listu
         // (označen), da se vidi šta je bilo. Server će ga pri snimanju odbiti, pa ga korisnik zamijeni.
         const aktivni = new Set(p.map((x) => x.id));
@@ -131,7 +166,7 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
       })
       .catch((e) => setGreskaUcitavanja(porukaGreske(e)))
       .finally(() => setUcitava(false));
-  }, [otvorena, izmjenaId, reset]);
+  }, [otvorena, izmjenaId, kopijaOdId, reset]);
 
   // Prije spašavanja izbaci prazne redove (proizvod nije izabran), da ne idu serveru.
   // Ako su SVI redovi prazni, ostavi ih, da se vidi greška "izaberi proizvod".
@@ -181,13 +216,24 @@ export default function NarudzbaForma({ otvorena, izmjenaId = null, onClose, onS
         }}
         noValidate
       >
-        <DialogTitle>{izmjenaId ? `Izmjena narudžbe ${brojIzmjene ?? ""}` : "Nova narudžba"}</DialogTitle>
+        <DialogTitle>
+          {izmjenaId
+            ? `Izmjena narudžbe ${brojIzmjene ?? ""}`
+            : brojKopije
+              ? `Nova narudžba (kopija ${brojKopije})`
+              : "Nova narudžba"}
+        </DialogTitle>
         {ucitava && <LinearProgress />}
 
         <DialogContent dividers>
           {greskaUcitavanja && (
             <Alert severity="error" sx={{ mb: 2 }}>
               Podaci za formu se nisu učitali: {greskaUcitavanja}
+            </Alert>
+          )}
+          {izostavljeni.length > 0 && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              Nisu kopirani proizvodi koji više nisu aktivni: {izostavljeni.join(", ")}.
             </Alert>
           )}
           {greskaServera && (

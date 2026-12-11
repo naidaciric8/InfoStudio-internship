@@ -28,6 +28,7 @@ import {
   useTheme,
 } from "@mui/material";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import { api, porukaGreske } from "../api";
 import { formatDatum, formatDatumVrijeme, formatKM, NACIN_PLACANJA_NAZIV, STATUS_NAZIV } from "../format";
@@ -44,9 +45,10 @@ type Props = {
   onObrisano: (broj: string) => void; // poslije brisanja: lista zatvori detalje, osvježi se i javi poruku
   onStatusPromijenjen: (broj: string, status: Status) => void; // lista se osvježi i javi poruku
   onIzmijeni: (id: number) => void; // lista zatvori detalje i otvori formu za izmjenu
+  onKopiraj: (id: number) => void; // lista zatvori detalje i otvori formu za novu narudžbu s istim stavkama
 };
 
-export default function DetaljiNarudzbe({ id, onClose, onObrisano, onStatusPromijenjen, onIzmijeni }: Props) {
+export default function DetaljiNarudzbe({ id, onClose, onObrisano, onStatusPromijenjen, onIzmijeni, onKopiraj }: Props) {
   const theme = useTheme();
   const naMobitelu = useMediaQuery(theme.breakpoints.down("sm"));
 
@@ -284,8 +286,17 @@ export default function DetaljiNarudzbe({ id, onClose, onObrisano, onStatusPromi
             </span>
           </Tooltip>
         </Stack>
-        <Button onClick={onClose}>Zatvori</Button>
-      </DialogActions>
+        <Stack direction="row" spacing={1}>
+          {/* Kopiraj radi za svaki status: kupac često naručuje isto, pa se stara narudžba ponovi. */}
+          <Button
+            startIcon={<ContentCopyIcon />}
+            disabled={!narudzba}
+            onClick={() => narudzba && onKopiraj(narudzba.id)}
+          >
+            Kopiraj
+          </Button>
+          <Button onClick={onClose}>Zatvori</Button>
+        </Stack>      </DialogActions>
 
       {/* Potvrda brisanja: brisanje se ne može poništiti, pa pitamo još jednom. */}
       <Dialog open={potvrdaOtvorena} onClose={() => !brise && setPotvrdaOtvorena(false)} maxWidth="xs" fullWidth>
