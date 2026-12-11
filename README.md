@@ -61,6 +61,7 @@ Analitika, po uzoru na MUI Dashboard template:
 - Grafovi i tabele su u Grid rasporedu, jedno pored drugog, kompaktnije. Novi je donut chart s udjelom vrsta kupaca u prometu.
 - Dok se podaci učitavaju, grafovi pokazuju „Učitavanje…“, a tabele sive redove. Kod greške se prikazuje poruka (zajednički hook `src/analitika/useAnalitika.ts`).
 - Klik na kupca u top 10 otvara iste detalje kupca kao na ekranu Kupci.
+- Filter perioda gore desno (30 dana, 3 mjeseca, 12 mjeseci, sve): mijenja cijelu stranicu, a KPI kartice porede izabrani period s prethodnim periodom iste dužine (`sql/kpi-ukupno.sql`). Period se računa od zadnjeg datuma u podacima, a server prihvata samo ta četiri perioda (`shared/analitika.ts`).
 
 ## Šifarnici
 
@@ -93,6 +94,8 @@ Poboljšanja predložena nakon pregleda Faze 1 (odobrena):
 
 - **Napomena u formi za narudžbu**: polje za uputu dostavljaču ili knjigovodstvu (npr. „Ulaz iz dvorišta.“, „Dostava prije 9h.“). Kolona je postojala u bazi i vidjela se u detaljima, ali je nove narudžbe nisu mogle dobiti. Upisuje se i kod izmjene narudžbe.
 - **Upozorenje za cijenu**: kad se cijena u stavci razlikuje od cjenovnika, ispod polja narandžasto piše cijena iz cjenovnika (npr. „Cjenovnik: 0,85 KM“). Nije greška, jer posebna cijena je dozvoljena, ali pomaže uhvatiti grešku u kucanju (8,5 umjesto 0,85).
+- **Kopiranje narudžbe**: dugme „Kopiraj“ u detaljima otvori formu za novu narudžbu s istim kupcem, napomenom i stavkama. Datum je današnji, cijene su iz današnjeg cjenovnika, način plaćanja se bira ponovo, a proizvodi koji više nisu aktivni se ne kopiraju.
+
 
 ## Odluke (potvrdila mentorica)
 
@@ -106,20 +109,22 @@ Odluke iz drugog pregleda (još nisu potvrđene):
 
 - KPI kartice pokazuju zadnji mjesec u podacima i promjenu u odnosu na prethodni mjesec. Kad se doda filter perioda, pratit će izabrani period.
 - Jedan klik na status u tabeli ne otvara detalje, jer se status mijenja dvoklikom (isto pravilo na svim ekranima).
+- Filter perioda računa unazad od zadnjeg datuma u podacima (kao narudžbe koje stoje), a na početku je izabrano 12 mjeseci.
+- Kopija narudžbe uzima današnje cijene iz cjenovnika i kopira i napomenu.
+- Oblačić na statusu u listi narudžbi: „Dvoklik mijenja status“, a kod isporučene i otkazane da se status više ne može mijenjati.
 
 ## Šta još ne radi / nije urađeno
 
 - Faza 3 (pametni algoritmi) nije urađena.
-- Filter perioda na analitici (npr. zadnjih 30 dana, 3 ili 12 mjeseci) još nije urađen.
-- Kopiranje narudžbe (dugme u detaljima koje otvori formu s istim kupcem i stavkama) je predloženo i odobreno, ali još nije urađeno.
 - Nema automatskih testova; testirano je ručno, po kontrolnoj listi.
 - `npm run baza` briše i sve narudžbe unesene kroz aplikaciju (tako je zamišljeno).
-- Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku (i pomjere „zadnji mjesec“ u KPI karticama). Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.
+- Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku (i pomjere „danas“ od kojeg se računa filter perioda, pa npr. „30 dana“ pokaže samo njih). Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.
 
 ## Struktura
 
 - `server/index.ts`: sve API rute (Hono), `server/db.ts`: veza s bazom i transakcije
 - `shared/narudzba.ts`: pravila za narudžbu (Zod), statusi i načini plaćanja; koriste ih i forma i server
+- `shared/analitika.ts`: periodi za filter na analitici; koriste ih i stranica i server
 - `src/narudzbe/`: lista, detalji i forma
 - `src/analitika/`: stranica Analitika, KPI kartice, grafikoni i tabele
 - `shared/kupac.ts`, `shared/proizvod.ts`: pravila za kupca i proizvod (Zod)

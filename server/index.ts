@@ -17,6 +17,7 @@ import {
 } from "../shared/narudzba";
 import { KupacSema } from "../shared/kupac";
 import { ProizvodSema } from "../shared/proizvod";
+import { PERIOD_INTERVAL, PERIODI } from "../shared/analitika";
 
 const app = new Hono();
 
@@ -594,50 +595,42 @@ app.patch("/api/proizvodi/:id/aktivan", async (c) => {
 });
 
 
-app.get("/api/analitika/promet-po-mjesecima", async (c) => {
-  const upit = readFileSync("sql/promet-po-mjesecima.sql", "utf8");
-  const rezultat = await pool.query(upit);
-  return c.json(rezultat.rows);
-});
 
-
-app.get("/api/analitika/top-kupci", async (c) => {
-  const upit = readFileSync("sql/top-kupci.sql", "utf8");
-  const rezultat = await pool.query(upit);
-  return c.json(rezultat.rows);
-});
-
-app.get("/api/analitika/top-proizvodi", async (c) => {
-  const upit = readFileSync("sql/top-proizvodi.sql", "utf8");
-  const rezultat = await pool.query(upit);
-  return c.json(rezultat.rows);
-});
-
-app.get("/api/analitika/promet-po-vrsti-kupca", async (c) => {
-  const upit = readFileSync("sql/promet-po-vrsti-kupca.sql", "utf8");
-  const rezultat = await pool.query(upit);
-  return c.json(rezultat.rows);
-});
-
-app.get("/api/analitika/promet-po-kategoriji", async (c) => {
-  const upit = readFileSync("sql/promet-po-kategoriji.sql", "utf8");
-  const rezultat = await pool.query(upit);
-  return c.json(rezultat.rows);
-});
-
-// KPI kartice: promet i broj narudžbi po mjesecima, za zadnjih 12 mjeseci (sql/kpi.sql).
-app.get("/api/analitika/kpi", async (c) => {
-  const upit = readFileSync("sql/kpi.sql", "utf8");
-  const rezultat = await pool.query(upit);
-  return c.json(rezultat.rows);
-});
 
 app.get("/api/analitika/narudzbe-koje-stoje", async (c) => {
   const upit = readFileSync("sql/narudzbe-koje-stoje.sql", "utf8");
   const rezultat = await pool.query(upit);
   return c.json(rezultat.rows);
 });
+// Analitika s filterom perioda: svaka ruta čita svoj SQL iz foldera sql/ i dobije period kao $1.
+// Period stiže u adresi, npr. /api/analitika/top-kupci?period=3m. Bez njega vrijedi 12 mjeseci.
+const PeriodUpit = z.object({
+  period: z.enum(PERIODI, { error: "Period mora biti 30d, 3m, 12m ili sve." }).default("12m"),
+});
 
+function analitikaSPeriodom(adresa: string, sqlFajl: string) {
+  app.get(adresa, async (c) => {
+    const ulaz = PeriodUpit.safeParse({ period: c.req.query("period") });
+    if (!ulaz.success) {
+      return c.json({ poruka: "Neispravan period.", polja: poljaIzZoda(ulaz.error) }, 400);
+    }
+    const upit = readFileSync(sqlFajl, "utf8");
+    // "3m" → '3 months' (vidi shared/analitika.ts). Vrijednost ide kao parametar $1, nikad direktno u SQL.
+    const rezultat = await pool.query(upit, [PERIOD_INTERVAL[ulaz.data.period]]);
+    return c.json(rezultat.rows);
+  });
+}
+
+analitikaSPeriodom("/api/analitika/promet-po-mjesecima", "sql/promet-po-mjesecima.sql");
+analitikaSPeriodom("/api/analitika/top-kupci", "sql/top-kupci.sql");
+analitikaSPeriodom("/api/analitika/top-proizvodi", "sql/top-proizvodi.sql");
+analitikaSPeriodom("/api/analitika/promet-po-vrsti-kupca", "sql/promet-po-vrsti-kupca.sql");
+analitikaSPeriodom("/api/analitika/promet-po-kategoriji", "sql/promet-po-kategoriji.sql");
+// KPI kartice: trend po mjesecima (sql/kpi.sql) i zbir za ovaj i prethodni period (sql/kpi-ukupno.sql).
+analitikaSPeriodom("/api/analitika/kpi", "sql/kpi.sql");
+analitikaSPeriodom("/api/analitika/kpi-ukupno", "sql/kpi-ukupno.sql");
+
+// Narudžbe koje stoje su trenutno stanje, pa ne zavise od perioda.
 // Neočekivana greška (npr. iz baze) vraća JSON s porukom, ne običan tekst "Internal Server Error".
 app.onError((e, c) => {
   if (e instanceof HTTPException) return e.getResponse();
