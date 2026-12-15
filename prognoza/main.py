@@ -100,6 +100,57 @@ def chronos_prognoza(sedmice: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rezultati)
 
 
+# Koliko sedmica unaprijed prognoziramo.
+BUDUCE_SEDMICA = 8
+
+
+def prognoza_unaprijed(sedmice: pd.DataFrame) -> pd.DataFrame:
+    """Prognoza za narednih 8 sedmica, iz SVIH sedmica koje imamo."""
+    model = Chronos2Pipeline.from_pretrained("amazon/chronos-2", device_map="cpu")
+    podaci = pd.DataFrame(
+        {
+            "id": sedmice["kategorija"],
+            "timestamp": pd.to_datetime(sedmice["sedmica"]),
+            "target": sedmice["kolicina"].astype(float),
+        }
+    )
+    # Ovaj put model vidi sve, i pogađa sedmice koje još nisu bile.
+    prognoza = model.predict_df(
+        podaci,
+        prediction_length=BUDUCE_SEDMICA,
+        quantile_levels=[0.1, 0.5, 0.9],
+        id_column="id",
+        timestamp_column="timestamp",
+        target="target",
+    )
+    if "timestamp" not in prognoza.columns:
+        prognoza = prognoza.reset_index()
+    return prognoza
+
+
+def upisi_prognozu(prognoza: pd.DataFrame) -> None:
+    """Obriše staru prognozu i upiše novu u tabelu prognoze, sve u jednoj transakciji."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as veza:
+        with veza.cursor() as kursor:
+            kursor.execute("delete from prognoze")
+            for _, red in prognoza.iterrows():
+                # Količina ne može biti ispod nule, pa negativnu prognozu stavimo na 0.
+                kursor.execute(
+                    """
+                    insert into prognoze (kategorija_id, sedmica, srednja, p10, p90)
+                    select k.id, %s, %s, %s, %s from kategorije k where k.naziv = %s
+                    """,
+                    (
+                        red["timestamp"].date(),
+                        round(max(red["predictions"], 0), 1),
+                        round(max(red["0.1"], 0), 1),
+                        round(max(red["0.9"], 0), 1),
+                        red["id"],
+                    ),
+                )
+    # Kad "with" završi bez greške, psycopg sam potvrdi transakciju (commit).
+
+
 def main():
     sedmice = ucitaj_sedmice()
     print("Sedmica po kategoriji:", sedmice.groupby("kategorija").size().iloc[0])
@@ -121,6 +172,15 @@ def main():
     print()
     print("Ukupni MAE jednostavna:", round(poredjenje["mae_jednostavna"].mean(), 1))
     print("Ukupni MAE Chronos-2:  ", round(poredjenje["mae_chronos"].mean(), 1))
+    print()
+
+    print(f"Prognoza za narednih {BUDUCE_SEDMICA} sedmica:")
+    buduca = prognoza_unaprijed(sedmice)
+    upisi_prognozu(buduca)
+    # Zaokružimo samo brojeve; datum (timestamp) se ne zaokružuje.
+    tabela = buduca[["id", "timestamp", "0.1", "predictions", "0.9"]]
+    print(tabela.round({"0.1": 1, "predictions": 1, "0.9": 1}).to_string(index=False))
+    print(f"Upisano u tabelu prognoze: {len(buduca)} redova.")
 
 
 if __name__ == "__main__":
