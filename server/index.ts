@@ -630,6 +630,14 @@ analitikaSPeriodom("/api/analitika/promet-po-kategoriji", "sql/promet-po-kategor
 analitikaSPeriodom("/api/analitika/kpi", "sql/kpi.sql");
 analitikaSPeriodom("/api/analitika/kpi-ukupno", "sql/kpi-ukupno.sql");
 
+// Faza 3: stvarna prodaja i prognoza po kategoriji, za grafik prognoze (sql/prognoza.sql).
+// Ne zavisi od perioda: prognoza je uvijek za narednih 8 sedmica.
+app.get("/api/analitika/prognoza", async (c) => {
+  const upit = readFileSync("sql/prognoza.sql", "utf8");
+  const rezultat = await pool.query(upit);
+  return c.json(rezultat.rows);
+});
+
 // Narudžbe koje stoje su trenutno stanje, pa ne zavise od perioda.
 // Neočekivana greška (npr. iz baze) vraća JSON s porukom, ne običan tekst "Internal Server Error".
 app.onError((e, c) => {
