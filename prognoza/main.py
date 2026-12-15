@@ -1,10 +1,13 @@
 # Faza 3: prognoza prodaje po kategorijama.
 # Korak 1: iz baze pročita sedmične količine po kategoriji (upit: ../sql/sedmicne-kolicine.sql).
+# Korak 2: jednostavna prognoza (ista sedmica prošle godine) i njena greška (MAE).
+# Korak 3: ista provjera s AI modelom Chronos-2, pa poređenje.
 import os
 from pathlib import Path
 
 import pandas as pd
 import psycopg
+from chronos import Chronos2Pipeline
 from dotenv import load_dotenv
 
 # Connection string je u .env.local u korijenu projekta, isti koji koristi server.
@@ -47,6 +50,56 @@ def jednostavna_prognoza(sedmice: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rezultati)
 
 
+def chronos_prognoza(sedmice: pd.DataFrame) -> pd.DataFrame:
+    """Istih 12 sedmica pogađa s Chronos-2 i izmjeri grešku (MAE) po kategoriji."""
+    # Model se preuzme pri prvom pokretanju (oko pola GB), poslije se čita s diska.
+    model = Chronos2Pipeline.from_pretrained("amazon/chronos-2", device_map="cpu")
+
+    # Chronos traži tri kolone: koja serija (id), kada (timestamp) i koliko (target).
+    podaci = pd.DataFrame(
+        {
+            "id": sedmice["kategorija"],
+            "timestamp": pd.to_datetime(sedmice["sedmica"]),
+            "target": sedmice["kolicina"].astype(float),
+        }
+    )
+
+    # Modelu damo sve OSIM zadnjih 12 sedmica. Te sedmice "ne zna".
+    poznato = podaci.groupby("id").head(-TEST_SEDMICA)
+    stvarno = podaci.groupby("id").tail(TEST_SEDMICA)
+
+    # Model pogađa 12 sedmica unaprijed, uz p10 i p90 (raspon).
+    prognoza = model.predict_df(
+        poznato,
+        prediction_length=TEST_SEDMICA,
+        quantile_levels=[0.1, 0.5, 0.9],
+        id_column="id",
+        timestamp_column="timestamp",
+        target="target",
+    )
+
+    # Ako je timestamp postao indeks tabele, vratimo ga u običnu kolonu.
+    if "timestamp" not in prognoza.columns:
+        prognoza = prognoza.reset_index()
+
+    # Spojimo prognozu sa stvarnim brojevima, sedmicu po sedmicu.
+    spojeno = stvarno.merge(prognoza, on=["id", "timestamp"])
+
+    rezultati = []
+    for kategorija, niz in spojeno.groupby("id"):
+        greske = abs(niz["target"] - niz["predictions"])
+        # Koliko je stvarnih sedmica upalo u raspon p10–p90 (očekujemo oko 80 %).
+        u_rasponu = ((niz["target"] >= niz["0.1"]) & (niz["target"] <= niz["0.9"])).mean()
+        rezultati.append(
+            {
+                "kategorija": kategorija,
+                "mae_chronos": round(greske.mean(), 1),
+                "u_rasponu_posto": round(u_rasponu * 100),
+            }
+        )
+    return pd.DataFrame(rezultati)
+
+
 def main():
     sedmice = ucitaj_sedmice()
     print("Sedmica po kategoriji:", sedmice.groupby("kategorija").size().iloc[0])
@@ -56,6 +109,18 @@ def main():
     print(rezultat.to_string(index=False))
     print()
     print("Ukupni MAE (prosjek svih kategorija):", round(rezultat["mae"].mean(), 1))
+    print()
+
+    print("Chronos-2, istih zadnjih 12 sedmica (prvi put traje duže):")
+    ai = chronos_prognoza(sedmice)
+    poredjenje = rezultat[["kategorija", "prosjek_sedmicno", "mae"]].merge(ai, on="kategorija")
+    poredjenje = poredjenje.rename(columns={"mae": "mae_jednostavna"})
+    # Pozitivno = Chronos griješi manje od jednostavne prognoze.
+    poredjenje["bolje_za"] = poredjenje["mae_jednostavna"] - poredjenje["mae_chronos"]
+    print(poredjenje.to_string(index=False))
+    print()
+    print("Ukupni MAE jednostavna:", round(poredjenje["mae_jednostavna"].mean(), 1))
+    print("Ukupni MAE Chronos-2:  ", round(poredjenje["mae_chronos"].mean(), 1))
 
 
 if __name__ == "__main__":
