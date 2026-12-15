@@ -2,7 +2,7 @@
 // Podatke daje server na /api/analitika/promet-po-mjesecima (upit: sql/promet-po-mjesecima.sql).
 import { Alert, Paper, Typography } from "@mui/material";
 import { LineChart } from "@mui/x-charts/LineChart";
-import { formatBrojOsa, formatKM } from "../format";
+import { formatBrojOsa, formatKM, formatMjesec } from "../format";
 import { useAnalitika, TEKST_GRAFA } from "./useAnalitika";
 
 // Jedan red iz upita: npr. { mjesec: "2024-01", promet: 8505.32 }
@@ -26,7 +26,7 @@ export default function PrometPoMjesecima() {
           dataset={podaci ?? []}
           loading={ucitava}
           localeText={TEKST_GRAFA}
-          xAxis={[{ scaleType: "point", dataKey: "mjesec" }]}
+          xAxis={[{ scaleType: "point", dataKey: "mjesec", valueFormatter: formatMjesec }]}
           yAxis={[{ valueFormatter: (v: number) => formatBrojOsa(v) }]}
           series={[{ dataKey: "promet", label: "Promet", valueFormatter: (v) => formatKM(v ?? 0) }]}
           height={260}

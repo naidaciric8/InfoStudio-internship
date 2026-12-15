@@ -22,9 +22,9 @@ type NarudzbaKojaStoji = { id: number; dana_ceka: number };
 
 // Sitni tekst ispod velikog broja: na koji se period broj odnosi.
 const OPIS_PERIODA: Record<Period, string> = {
-    "30d": "zadnjih 30 dana, u odnosu na prethodnih 30",
-    "3m": "zadnja 3 mjeseca, u odnosu na prethodna 3",
-    "12m": "zadnjih 12 mjeseci, u odnosu na prethodnih 12",
+    "30d": "zadnjih 30 dana naspram prethodnih",
+    "3m": "zadnja 3 mj. naspram prethodna 3",
+    "12m": "zadnjih 12 mj. naspram prethodnih",
     sve: "svi podaci",
 };
 

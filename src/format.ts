@@ -11,6 +11,14 @@ export function formatKM(iznos: number) {
   return `${iznos < 0 ? "−" : ""}${sTackama},${decimale} KM`;
 }
 
+// "2025-01" → "jan 2025": mjesec na osi grafikona, kraće i čitljivije
+const MJESECI = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"];
+export function formatMjesec(mjesec: string) {
+  const [godina, broj] = mjesec.split("-");
+  return `${MJESECI[Number(broj) - 1]} ${godina}`;
+
+}
+
 // 35000 → "35.000": brojevi na osi grafikona, bez decimala i bez "KM".
 export function formatBrojOsa(broj: number) {
   return Math.round(broj)

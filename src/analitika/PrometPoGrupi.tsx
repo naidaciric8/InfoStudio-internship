@@ -1,7 +1,7 @@
 // Faza 2: stubičasti grafikon prometa po mjesecima, podijeljen u grupe (vrste kupaca ili kategorije).
 import { Alert, Paper, Typography } from "@mui/material";
 import { BarChart } from "@mui/x-charts/BarChart";
-import { formatBrojOsa, formatKM } from "../format";
+import { formatBrojOsa, formatKM, formatMjesec } from "../format";
 import { useAnalitika, TEKST_GRAFA } from "./useAnalitika";
 
 // Jedna grupa = jedna boja u stubu.
@@ -33,7 +33,7 @@ export default function PrometPoGrupi({ naslov, adresa, grupe }: Props) {
                     dataset={podaci ?? []}
                     loading={ucitava}
                     localeText={TEKST_GRAFA}
-                    xAxis={[{ scaleType: "band", dataKey: "mjesec" }]}
+                    xAxis={[{ scaleType: "band", dataKey: "mjesec", valueFormatter: formatMjesec }]}
                     yAxis={[{ valueFormatter: (v: number) => formatBrojOsa(v) }]}
                     series={grupe.map((g) => ({
                         dataKey: g.kljuc,
