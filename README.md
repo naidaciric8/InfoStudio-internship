@@ -14,6 +14,8 @@ npm run dev
 
 U `.env.local` upiši `DATABASE_URL`. `npm run baza` briše sve i učitava tabele, početne podatke i `migracije/`. `npm run dev` pokreće frontend (obično http://localhost:5173) i backend (port 3000).
 
+Za asistenta (Faza 3) u `.env.local` upiši i `GOOGLE_GENERATIVE_AI_API_KEY` (besplatan ključ s https://aistudio.google.com/apikey).
+
 `npm run dev` radi u jednom terminalu, a ostale komande (`npm run baza`, `git`) idu u drugi.
 
 ## Šta radi (Faza 1)
@@ -46,6 +48,8 @@ Python skripta u folderu `prognoza/` (paketi preko `uv`). Pokreće se iz tog fol
 - Jednostavna prognoza: zadnjih 12 sedmica pogađa kao istu sedmicu prošle godine i izmjeri grešku (MAE) po kategoriji. Ukupni MAE je 197,7 komada sedmično, a greška je od 28 % (voda) do 82 % (ugostiteljski potrošni). To je mjerilo koje Chronos-2 treba pobijediti.
 - Chronos-2 pogađa istih 12 sedmica. Ukupni MAE je 159,8, dakle oko 19 % manji nego kod jednostavne prognoze. Bolji je u 5 od 6 kategorija (najviše kod slatkiša i grickalica), a lošiji samo kod kafe i čaja, koja ima stabilnu zimsku sezonu, pa je tu „ista sedmica prošle godine“ dobra metoda. Raspon p10–p90 obuhvati oko 70 % stvarnih sedmica (očekivano 80 %).
 - Prognoza za narednih 8 sedmica (Chronos-2 iz svih sedmica): srednja vrijednost, p10 i p90 po kategoriji i sedmici upisuju se u tabelu `prognoze` (migracija `migracije/004-prognoze.sql`). Skripta prvo obriše staru prognozu, pa upiše novu, sve u jednoj transakciji. Negativna prognoza se stavlja na 0.
+- Grafik prognoze na Analitici (`src/analitika/PrognozaProdaje.tsx`, ruta `/api/analitika/prognoza`, upit `sql/prognoza.sql`): puna linija je stvarna prodaja zadnjih 26 sedmica, isprekidana je prognoza za 8 sedmica, a blijedi pojas je raspon p10–p90. Kategorija se bira desno gore. Grafik ne zavisi od izabranog perioda.
+- Asistent (`server/asistent.ts`, ruta `POST /api/asistent`): odgovara na pitanja iz podataka preko Vercel AI SDK i modela Gemini (`gemini-3.5-flash-lite`). Ne piše SQL sam, nego koristi alate koji samo čitaju podatke: `najboljiKupci` (promet po kupcu, uz filter po gradu, vrsti i periodu) i `prognozaProdaje` (prognoza iz tabele `prognoze`). Odgovor vraća i koje je alate pozvao. Ekran za pitanja još nije urađen.
 
 ## Dorade po komentarima nakon pregleda
 
@@ -71,6 +75,13 @@ Analitika, po uzoru na MUI Dashboard template:
 - Dok se podaci učitavaju, grafovi pokazuju „Učitavanje…“, a tabele sive redove. Kod greške se prikazuje poruka (zajednički hook `src/analitika/useAnalitika.ts`).
 - Klik na kupca u top 10 otvara iste detalje kupca kao na ekranu Kupci.
 - Filter perioda gore desno (30 dana, 3 mjeseca, 12 mjeseci, sve): mijenja cijelu stranicu, a KPI kartice porede izabrani period s prethodnim periodom iste dužine (`sql/kpi-ukupno.sql`). Period se računa od zadnjeg datuma u podacima, a server prihvata samo ta četiri perioda (`shared/analitika.ts`).
+
+## Sitne dorade u izgledu
+
+- Mjeseci na grafikonima pišu kao „jan 2025“ umjesto „2025-01“ (`formatMjesec` u `src/format.ts`).
+- Kraći tekst na KPI karticama, da stane u jedan red.
+- Dok se podaci učitavaju, ne prikazuje se broj 0 (Narudžbe, Kupci, Proizvodi).
+- Na grafiku prometa po mjesecima nema suvišne legende.
 
 ## Šifarnici
 
@@ -124,7 +135,7 @@ Odluke iz drugog pregleda (još nisu potvrđene):
 
 ## Šta još ne radi / nije urađeno
 
-- Faza 3: grafik s prognozom i asistent još nisu urađeni.
+- Faza 3: asistent radi samo preko API rute (dva alata), ekran za pitanja u aplikaciji još nije urađen.
 - Nema automatskih testova; testirano je ručno, po kontrolnoj listi.
 - `npm run baza` briše i sve narudžbe unesene kroz aplikaciju (tako je zamišljeno).
 - Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku (i pomjere „danas“ od kojeg se računa filter perioda, pa npr. „30 dana“ pokaže samo njih). Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.
@@ -142,3 +153,5 @@ Odluke iz drugog pregleda (još nisu potvrđene):
 - `migracije/`: promjene šeme baze
 - `sql/`: SQL upiti (`prvi-upit.sql` i upiti za analitiku)
 - `prognoza/`: Python skripta za prognozu (Faza 3), upit u `sql/sedmicne-kolicine.sql`, rezultat u tabeli `prognoze`
+- `server/asistent.ts`: asistent (Gemini) i njegovi alati
+- `src/analitika/PrognozaProdaje.tsx`: grafik prognoze
