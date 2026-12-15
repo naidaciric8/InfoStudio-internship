@@ -12,6 +12,7 @@ import TopKupci from "./TopKupci";
 import TopProizvodi from "./TopProizvodi";
 import NarudzbeKojeStoje from "./NarudzbeKojeStoje";
 import KpiKartice from "./KpiKartice";
+import PrognozaProdaje from "./PrognozaProdaje";
 
 // Kolone iz sql/promet-po-vrsti-kupca.sql i kako se zovu u legendi.
 const VRSTE_KUPACA: Grupa[] = [
@@ -99,10 +100,14 @@ export default function Analitika() {
         <Grid size={{ xs: 12, md: 6 }}>
           <TopKupci />
         </Grid>
+
         <Grid size={{ xs: 12, md: 6 }}>
           <TopProizvodi />
         </Grid>
-
+        {/* Faza 3: prognoza ne zavisi od izabranog perioda, uvijek je za narednih 8 sedmica. */}
+        <Grid size={12}>
+          <PrognozaProdaje />
+        </Grid>
         <Grid size={12}>
           <NarudzbeKojeStoje />
         </Grid>
