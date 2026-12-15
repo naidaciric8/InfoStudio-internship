@@ -40,10 +40,12 @@ Stranica **Analitika** (tab u traci gore). Svaki upit je u folderu `sql/`, a ser
 
 ## Šta radi (Faza 3: prognoza, u toku)
 
-Python skripta u folderu `prognoza/` (paketi preko `uv`). Pokreće se iz tog foldera: `cd prognoza`, pa `uv run main.py`. Connection string čita iz `../.env.local`.
+Python skripta u folderu `prognoza/` (paketi preko `uv`). Pokreće se iz tog foldera: `cd prognoza`, pa `uv run main.py`. Connection string čita iz `../.env.local`. Prvo pokretanje preuzme model Chronos-2 (oko pola GB). Poslije `npm run baza` skriptu treba pokrenuti ponovo, jer `npm run baza` briše i prognozu.
 
 - Iz baze pročita prodane količine po sedmici i kategoriji (`sql/sedmicne-kolicine.sql`). Svaka kategorija ima svaku sedmicu, a sedmica bez prodaje ima 0. Uzimaju se samo cijele sedmice (zadnji datum u podacima je srijeda, pa se ta sedmica izostavlja).
 - Jednostavna prognoza: zadnjih 12 sedmica pogađa kao istu sedmicu prošle godine i izmjeri grešku (MAE) po kategoriji. Ukupni MAE je 197,7 komada sedmično, a greška je od 28 % (voda) do 82 % (ugostiteljski potrošni). To je mjerilo koje Chronos-2 treba pobijediti.
+- Chronos-2 pogađa istih 12 sedmica. Ukupni MAE je 159,8, dakle oko 19 % manji nego kod jednostavne prognoze. Bolji je u 5 od 6 kategorija (najviše kod slatkiša i grickalica), a lošiji samo kod kafe i čaja, koja ima stabilnu zimsku sezonu, pa je tu „ista sedmica prošle godine“ dobra metoda. Raspon p10–p90 obuhvati oko 70 % stvarnih sedmica (očekivano 80 %).
+- Prognoza za narednih 8 sedmica (Chronos-2 iz svih sedmica): srednja vrijednost, p10 i p90 po kategoriji i sedmici upisuju se u tabelu `prognoze` (migracija `migracije/004-prognoze.sql`). Skripta prvo obriše staru prognozu, pa upiše novu, sve u jednoj transakciji. Negativna prognoza se stavlja na 0.
 
 ## Dorade po komentarima nakon pregleda
 
@@ -111,18 +113,18 @@ Poboljšanja predložena nakon pregleda Faze 1 (odobrena):
 - Nova narudžba nema unaprijed izabran način plaćanja: korisnik ga mora izabrati.
 - Kupci i proizvodi se deaktiviraju umjesto brisanja, da podaci ostanu za historiju i analize.
 - Audit trail za sada bilježi samo kad je narudžba izmijenjena. Računa se izmjena kroz formu (kupac, datum, stavke); promjena statusa ima svoj tok i ne upisuje se kao izmjena.
-
-Odluke iz drugog pregleda (još nisu potvrđene):
-
-- KPI kartice pokazuju zadnji mjesec u podacima i promjenu u odnosu na prethodni mjesec. Kad se doda filter perioda, pratit će izabrani period.
 - Jedan klik na status u tabeli ne otvara detalje, jer se status mijenja dvoklikom (isto pravilo na svim ekranima).
 - Filter perioda računa unazad od zadnjeg datuma u podacima (kao narudžbe koje stoje), a na početku je izabrano 12 mjeseci.
 - Kopija narudžbe uzima današnje cijene iz cjenovnika i kopira i napomenu.
+
+Odluke iz drugog pregleda (još nisu potvrđene):
+
+- KPI kartice prate izabrani period i porede ga s prethodnim periodom iste dužine.
 - Oblačić na statusu u listi narudžbi: „Dvoklik mijenja status“, a kod isporučene i otkazane da se status više ne može mijenjati.
 
 ## Šta još ne radi / nije urađeno
 
-- Faza 3: urađene su prve dvije stavke (sedmične količine i jednostavna prognoza). Prognoza s Chronos-2, upis u tabelu `prognoze`, grafik i asistent još nisu urađeni.
+- Faza 3: grafik s prognozom i asistent još nisu urađeni.
 - Nema automatskih testova; testirano je ručno, po kontrolnoj listi.
 - `npm run baza` briše i sve narudžbe unesene kroz aplikaciju (tako je zamišljeno).
 - Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku (i pomjere „danas“ od kojeg se računa filter perioda, pa npr. „30 dana“ pokaže samo njih). Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.
@@ -139,4 +141,4 @@ Odluke iz drugog pregleda (još nisu potvrđene):
 - `src/zajednicko/`: dijelovi koje koristi više ekrana (traka s pretragom, izbor aktivan / neaktivan, prikaz podatka u detaljima)
 - `migracije/`: promjene šeme baze
 - `sql/`: SQL upiti (`prvi-upit.sql` i upiti za analitiku)
-- `prognoza/`: Python skripta za prognozu (Faza 3), upit u `sql/sedmicne-kolicine.sql`
+- `prognoza/`: Python skripta za prognozu (Faza 3), upit u `sql/sedmicne-kolicine.sql`, rezultat u tabeli `prognoze`
