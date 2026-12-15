@@ -151,7 +151,9 @@ export default function ListaKupaca() {
           <Typography variant="h5" component="h1">
             Kupci
           </Typography>
-          <Typography color="text.secondary">Šifarnik kupaca: {kupci.length} kupaca.</Typography>
+          <Typography color="text.secondary">
+            {ucitava ? "Šifarnik kupaca." : `Šifarnik kupaca: ${kupci.length} kupaca.`}
+          </Typography>
         </Box>
         <Button variant="contained" size="large" startIcon={<AddIcon />} onClick={() => otvoriFormu(null)}>
           Novi kupac

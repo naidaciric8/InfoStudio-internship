@@ -306,7 +306,7 @@ export default function ListaNarudzbi() {
 
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mb: 2 }}>
         <Chip
-          label={`Sve (${narudzbe.length})`}
+          label={ucitava ? "Sve" : `Sve (${narudzbe.length})`}
           color={aktivniStatus ? "default" : "primary"}
           variant={aktivniStatus ? "outlined" : "filled"}
           onClick={() => filtrirajStatus(undefined)}
@@ -314,7 +314,7 @@ export default function ListaNarudzbi() {
         {STATUSI.map((s) => (
           <Chip
             key={s}
-            label={`${STATUS_NAZIV[s]} (${poStatusu[s]})`}
+            label={ucitava ? STATUS_NAZIV[s] : `${STATUS_NAZIV[s]} (${poStatusu[s]})`}
             color={aktivniStatus === s ? "primary" : "default"}
             variant={aktivniStatus === s ? "filled" : "outlined"}
             onClick={() => filtrirajStatus(aktivniStatus === s ? undefined : s)}

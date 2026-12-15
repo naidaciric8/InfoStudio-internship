@@ -142,7 +142,9 @@ export default function ListaProizvoda() {
                     <Typography variant="h5" component="h1">
                         Proizvodi
                     </Typography>
-                    <Typography color="text.secondary">Šifarnik proizvoda: {proizvodi.length} proizvoda.</Typography>
+                    <Typography color="text.secondary">
+                        {ucitava ? "Šifarnik proizvoda." : `Šifarnik proizvoda: ${proizvodi.length} proizvoda.`}
+                    </Typography>
                 </Box>
                 <Button variant="contained" size="large" startIcon={<AddIcon />} onClick={() => otvoriFormu(null)}>
                     Novi proizvod

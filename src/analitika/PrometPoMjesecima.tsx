@@ -30,6 +30,7 @@ export default function PrometPoMjesecima() {
           yAxis={[{ valueFormatter: (v: number) => formatBrojOsa(v) }]}
           series={[{ dataKey: "promet", label: "Promet", valueFormatter: (v) => formatKM(v ?? 0) }]}
           height={260}
+          hideLegend
         />
       )}
     </Paper>
