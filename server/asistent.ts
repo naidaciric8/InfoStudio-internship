@@ -47,13 +47,38 @@ const najboljiKupci = tool({
     },
 });
 
+// Alat 2: prognoza prodaje za narednih 8 sedmica (iz tabele prognoze, puni je prognoza/main.py).
+const prognozaProdaje = tool({
+    description:
+        "Prognoza prodaje u komadima za narednih 8 sedmica, po kategoriji: srednja vrijednost i raspon p10–p90 (80 % šanse). Računa je model Chronos-2.",
+    inputSchema: z.object({
+        kategorija: z
+            .enum(["Voda", "Sokovi", "Kafa i čaj", "Grickalice", "Slatkiši", "Ugostiteljski potrošni"])
+            .nullable()
+            .describe("null = sve kategorije."),
+    }),
+    execute: async ({ kategorija }) => {
+        const rezultat = await pool.query(
+            `select kat.naziv as kategorija, p.sedmica::text as sedmica,
+              p.srednja::float8 as srednja, p.p10::float8 as p10, p.p90::float8 as p90
+       from prognoze p
+       join kategorije kat on kat.id = p.kategorija_id
+       where $1::text is null or kat.naziv = $1
+       order by kat.naziv, p.sedmica`,
+            [kategorija],
+        );
+        return rezultat.rows;
+    },
+});
+
+
 // Pita asistenta i vrati odgovor + koje je alate pozvao (da se vidi odakle mu podaci).
 export async function pitajAsistenta(pitanje: string) {
     const rezultat = await generateText({
         model: google("gemini-3.5-flash-lite"),
         instructions: UPUTSTVO,
         prompt: pitanje,
-        tools: { najboljiKupci },
+        tools: { najboljiKupci, prognozaProdaje },
         // Najviše 5 koraka: model pozove alat, dobije podatke, pa napiše odgovor (može pozvati i više alata).
         stopWhen: isStepCount(5),
     });
