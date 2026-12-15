@@ -18,6 +18,7 @@ import {
 import { KupacSema } from "../shared/kupac";
 import { ProizvodSema } from "../shared/proizvod";
 import { PERIOD_INTERVAL, PERIODI } from "../shared/analitika";
+import { pitajAsistenta } from "./asistent";
 
 const app = new Hono();
 
@@ -636,6 +637,19 @@ app.get("/api/analitika/prognoza", async (c) => {
   const upit = readFileSync("sql/prognoza.sql", "utf8");
   const rezultat = await pool.query(upit);
   return c.json(rezultat.rows);
+});
+
+// Faza 3: asistent. Prima pitanje, vraća odgovor i koje je alate pozvao.
+const PitanjeSema = z.object({
+  pitanje: z.string().trim().min(3, "Pitanje je prekratko.").max(500, "Pitanje je predugo."),
+});
+
+app.post("/api/asistent", async (c) => {
+  const ulaz = PitanjeSema.safeParse(await c.req.json().catch(() => ({})));
+  if (!ulaz.success) {
+    return c.json({ poruka: "Neispravno pitanje.", polja: poljaIzZoda(ulaz.error) }, 400);
+  }
+  return c.json(await pitajAsistenta(ulaz.data.pitanje));
 });
 
 // Narudžbe koje stoje su trenutno stanje, pa ne zavise od perioda.
