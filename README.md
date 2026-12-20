@@ -40,7 +40,7 @@ Stranica **Analitika** (tab u traci gore). Svaki upit je u folderu `sql/`, a ser
 - Narudžbe koje stoje u `U_OBRADI` ili `POSLATA` više od 7 dana (`sql/narudzbe-koje-stoje.sql`). „Danas“ je zadnji datum u podacima.
 - Nalazi iz podataka su u `ANALIZA.md`.
 
-## Šta radi (Faza 3: prognoza, u toku)
+## Šta radi (Faza 3: prognoza i asistent)
 
 Python skripta u folderu `prognoza/` (paketi preko `uv`). Pokreće se iz tog foldera: `cd prognoza`, pa `uv run main.py`. Connection string čita iz `../.env.local`. Prvo pokretanje preuzme model Chronos-2 (oko pola GB). Poslije `npm run baza` skriptu treba pokrenuti ponovo, jer `npm run baza` briše i prognozu.
 
@@ -49,7 +49,7 @@ Python skripta u folderu `prognoza/` (paketi preko `uv`). Pokreće se iz tog fol
 - Chronos-2 pogađa istih 12 sedmica. Ukupni MAE je 159,8, dakle oko 19 % manji nego kod jednostavne prognoze. Bolji je u 5 od 6 kategorija (najviše kod slatkiša i grickalica), a lošiji samo kod kafe i čaja, koja ima stabilnu zimsku sezonu, pa je tu „ista sedmica prošle godine“ dobra metoda. Raspon p10–p90 obuhvati oko 70 % stvarnih sedmica (očekivano 80 %).
 - Prognoza za narednih 8 sedmica (Chronos-2 iz svih sedmica): srednja vrijednost, p10 i p90 po kategoriji i sedmici upisuju se u tabelu `prognoze` (migracija `migracije/004-prognoze.sql`). Skripta prvo obriše staru prognozu, pa upiše novu, sve u jednoj transakciji. Negativna prognoza se stavlja na 0.
 - Grafik prognoze na Analitici (`src/analitika/PrognozaProdaje.tsx`, ruta `/api/analitika/prognoza`, upit `sql/prognoza.sql`): puna linija je stvarna prodaja zadnjih 26 sedmica, isprekidana je prognoza za 8 sedmica, a blijedi pojas je raspon p10–p90. Kategorija se bira desno gore. Grafik ne zavisi od izabranog perioda.
-- Asistent (`server/asistent.ts`, ruta `POST /api/asistent`): odgovara na pitanja iz podataka preko Vercel AI SDK i modela Gemini (`gemini-3.5-flash-lite`). Ne piše SQL sam, nego koristi alate koji samo čitaju podatke: `najboljiKupci` (promet po kupcu, uz filter po gradu, vrsti i periodu) i `prognozaProdaje` (prognoza iz tabele `prognoze`). Odgovor vraća i koje je alate pozvao. Ekran za pitanja još nije urađen.
+- Asistent (`server/asistent.ts`, ruta `POST /api/asistent`, tab **Asistent**): odgovara na pitanja iz podataka preko Vercel AI SDK i modela Gemini (`gemini-3.5-flash-lite`). Ne piše SQL sam, nego koristi četiri alata koji samo čitaju podatke: `najboljiKupci` (promet po kupcu), `najboljiProizvodi` (promet i količina po proizvodu), `narudzbeKojeStoje` (narudžbe u obradi ili poslate duže od 7 dana) i `prognozaProdaje` (prognoza iz tabele `prognoze`). Kupci i proizvodi se mogu filtrirati po gradu, vrsti kupca, periodu i mjesecima (npr. „ljeti“ = jun, jul i avgust u obje godine). Na ekranu se ispod odgovora vidi koje je alate pozvao i s kojim filterima. Klik na primjer pitanja upiše ga u polje.
 
 ## Dorade po komentarima nakon pregleda
 
@@ -135,7 +135,7 @@ Odluke iz drugog pregleda (još nisu potvrđene):
 
 ## Šta još ne radi / nije urađeno
 
-- Faza 3: asistent radi samo preko API rute (dva alata), ekran za pitanja u aplikaciji još nije urađen.
+- Asistent ne pamti prethodna pitanja (svako pitanje je novi razgovor). Gemini besplatni ključ ima dnevno ograničenje, pa kad se pređe, asistent javi grešku.
 - Nema automatskih testova; testirano je ručno, po kontrolnoj listi.
 - `npm run baza` briše i sve narudžbe unesene kroz aplikaciju (tako je zamišljeno).
 - Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku (i pomjere „danas“ od kojeg se računa filter perioda, pa npr. „30 dana“ pokaže samo njih). Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.
