@@ -1,5 +1,5 @@
 // Osnovni raspored aplikacije: traka na vrhu i sadržaj stranice.
-// Tabovi u traci biraju šta se vidi: narudžbe, šifarnici (kupci, proizvodi) ili analitika (Faza 2).
+// Tabovi u traci biraju šta se vidi: narudžbe, šifarnici (kupci, proizvodi), analitika (Faza 2) ili asistent (Faza 3).
 import { useState } from "react";
 import { AppBar, Box, Container, Tab, Tabs, Toolbar, Typography } from "@mui/material";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
@@ -7,8 +7,9 @@ import ListaNarudzbi from "./narudzbe/ListaNarudzbi";
 import Analitika from "./analitika/Analitika";
 import ListaKupaca from "./sifarnici/ListaKupaca";
 import ListaProizvoda from "./sifarnici/ListaProizvoda";
+import Asistent from "./asistent/Asistent";
 
-type Stranica = "narudzbe" | "kupci" | "proizvodi" | "analitika";
+type Stranica = "narudzbe" | "kupci" | "proizvodi" | "analitika" | "asistent";
 
 export default function App() {
   const [stranica, setStranica] = useState<Stranica>("narudzbe");
@@ -45,6 +46,7 @@ export default function App() {
             <Tab label="Kupci" value="kupci" />
             <Tab label="Proizvodi" value="proizvodi" />
             <Tab label="Analitika" value="analitika" />
+            <Tab label="Asistent" value="asistent" />
           </Tabs>
         </Toolbar>
       </AppBar>
@@ -54,6 +56,7 @@ export default function App() {
         {stranica === "kupci" && <ListaKupaca />}
         {stranica === "proizvodi" && <ListaProizvoda />}
         {stranica === "analitika" && <Analitika />}
+        {stranica === "asistent" && <Asistent />}
       </Container>
     </Box>
   );
