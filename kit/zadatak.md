@@ -188,9 +188,9 @@ Za asistenta treba besplatan Gemini API ključ iz [Google AI Studija](https://ai
 
 - [x] Python skripta čita iz baze sedmične količine po kategoriji. Sedmice bez prodaje imaju 0, inače ih model ne prihvata.
 - [x] Zadnjih 12 sedmica sakriješ i prognoziraš ih jednostavno: ista sedmica prošle godine. Izmjeriš grešku (MAE).
-- [ ] Istih 12 sedmica prognoziraš s Chronos-2, izmjeriš grešku i uporediš je s jednostavnom prognozom.
-- [ ] Prognoza za narednih osam sedmica, sa srednjom vrijednošću i rasponom (p10 do p90), upisana je u tabelu `prognoze`. `npm run baza` briše i nju, pa skriptu nakon toga pokreneš ponovo.
-- [ ] Grafik u aplikaciji prikazuje stvarne količine i prognozu s rasponom, kao u primjeru [Line with forecast](https://mui.com/x/react-charts/line-demo/#line-with-forecast).
+- [x] Istih 12 sedmica prognoziraš s Chronos-2, izmjeriš grešku i uporediš je s jednostavnom prognozom.
+- [x] Prognoza za narednih osam sedmica, sa srednjom vrijednošću i rasponom (p10 do p90), upisana je u tabelu `prognoze`. `npm run baza` briše i nju, pa skriptu nakon toga pokreneš ponovo.
+- [x] Grafik u aplikaciji prikazuje stvarne količine i prognozu s rasponom, kao u primjeru [Line with forecast](https://mui.com/x/react-charts/line-demo/#line-with-forecast).
 - [ ] Asistent odgovara na pitanja iz podataka, npr. „Koji kafići u Mostaru su najviše naručivali ljeti?“ Koristi [Vercel AI SDK](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling) s [Gemini modelom](https://ai-sdk.dev/providers/ai-sdk-providers/google-generative-ai). Asistent ne piše SQL sam, nego koristi tri do pet alata koji samo čitaju podatke, npr. promet po kupcu ili prognozu. Vidi se koje je alate pozvao.
 
 ### Završna prezentacija
