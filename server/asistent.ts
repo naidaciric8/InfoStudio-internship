@@ -11,7 +11,7 @@ const UPUTSTVO = `Ti si asistent u aplikaciji za distributera pića i grickalica
 Odgovaraš kratko, na bosanskom jeziku, samo na osnovu podataka koje dobiješ od alata.
 Ako alati nemaju odgovor, reci da ne znaš. Ne izmišljaj brojeve.
 Podaci su od januara 2024. do 31.12.2025. "Danas" je 31.12.2025.
-Ljeto je od 1. juna do 31. avgusta. Iznosi su u KM.
+Ljeto je od 1. juna do 31. avgusta. Kad pitanje kaže "ljeti" bez godine, koristi mjeseci [6, 7, 8]. Iznosi su u KM.
 Vrste kupaca: KAFIC, RESTORAN, PRODAVNICA, HOTEL, KANCELARIJA.`;
 
 // Alat 1: najbolji kupci po prometu, uz neobavezne filtere.
@@ -23,9 +23,13 @@ const najboljiKupci = tool({
         vrsta: z.enum(["KAFIC", "RESTORAN", "PRODAVNICA", "HOTEL", "KANCELARIJA"]).nullable().describe("null = sve vrste."),
         od: z.string().nullable().describe("Početni datum, oblik GGGG-MM-DD. null = od početka."),
         do: z.string().nullable().describe("Krajnji datum, oblik GGGG-MM-DD. null = do kraja."),
+        mjeseci: z
+            .array(z.number().int().min(1).max(12))
+            .nullable()
+            .describe("Samo ovi mjeseci u svim godinama, npr. ljeto = [6, 7, 8]. null = svi mjeseci."),
         koliko: z.number().int().min(1).max(20).describe("Koliko kupaca vratiti, npr. 5."),
     }),
-    execute: async ({ grad, vrsta, od, do: doDatuma, koliko }) => {
+    execute: async ({ grad, vrsta, od, do: doDatuma, mjeseci, koliko }) => {
         const rezultat = await pool.query(
             `select k.naziv, k.grad, k.vrsta,
               count(distinct n.id)::int as broj_narudzbi,
@@ -38,10 +42,11 @@ const najboljiKupci = tool({
          and ($2::text is null or k.vrsta = $2)
          and ($3::date is null or n.datum >= $3)
          and ($4::date is null or n.datum <= $4)
+         and ($6::int[] is null or extract(month from n.datum)::int = any($6))
        group by k.id, k.naziv, k.grad, k.vrsta
        order by promet desc
        limit $5`,
-            [grad, vrsta, od, doDatuma, koliko],
+            [grad, vrsta, od, doDatuma, koliko, mjeseci],
         );
         return rezultat.rows;
     },
@@ -72,13 +77,83 @@ const prognozaProdaje = tool({
 });
 
 
+// Alat 3: najbolji proizvodi po prometu, uz neobavezne filtere (kao kod kupaca).
+const najboljiProizvodi = tool({
+    description:
+        "Najprodavaniji proizvodi po prometu (KM) i prodanoj količini, bez otkazanih narudžbi. Može se filtrirati po kategoriji, gradu kupca, vrsti kupca, periodu i mjesecima.",
+    inputSchema: z.object({
+        kategorija: z
+            .enum(["Voda", "Sokovi", "Kafa i čaj", "Grickalice", "Slatkiši", "Ugostiteljski potrošni"])
+            .nullable()
+            .describe("null = sve kategorije."),
+        grad: z.string().nullable().describe("Grad kupca, npr. Sarajevo. null = svi gradovi."),
+        vrsta: z.enum(["KAFIC", "RESTORAN", "PRODAVNICA", "HOTEL", "KANCELARIJA"]).nullable().describe("Vrsta kupca. null = sve vrste."),
+        od: z.string().nullable().describe("Početni datum, oblik GGGG-MM-DD. null = od početka."),
+        do: z.string().nullable().describe("Krajnji datum, oblik GGGG-MM-DD. null = do kraja."),
+        mjeseci: z
+            .array(z.number().int().min(1).max(12))
+            .nullable()
+            .describe("Samo ovi mjeseci u svim godinama, npr. zima = [12, 1, 2]. null = svi mjeseci."),
+        koliko: z.number().int().min(1).max(20).describe("Koliko proizvoda vratiti, npr. 5."),
+    }),
+    execute: async ({ kategorija, grad, vrsta, od, do: doDatuma, mjeseci, koliko }) => {
+        const rezultat = await pool.query(
+            `select p.naziv, kat.naziv as kategorija,
+              sum(s.kolicina)::int as kolicina,
+              round(sum(s.kolicina * s.cijena_po_komadu * (1 - s.rabat_posto / 100)), 2)::float8 as promet
+       from proizvodi p
+       join kategorije kat    on kat.id = p.kategorija_id
+       join stavke_narudzbe s on s.proizvod_id = p.id
+       join narudzbe n        on n.id = s.narudzba_id
+       join kupci k           on k.id = n.kupac_id
+       where n.status <> 'OTKAZANA'
+         and ($1::text is null or kat.naziv = $1)
+         and ($2::text is null or k.grad ilike $2)
+         and ($3::text is null or k.vrsta = $3)
+         and ($4::date is null or n.datum >= $4)
+         and ($5::date is null or n.datum <= $5)
+         and ($6::int[] is null or extract(month from n.datum)::int = any($6))
+       group by p.id, p.naziv, kat.naziv
+       order by promet desc
+       limit $7`,
+            [kategorija, grad, vrsta, od, doDatuma, mjeseci, koliko],
+        );
+        return rezultat.rows;
+    },
+});
+
+// Alat 4: narudžbe koje predugo stoje (U_OBRADI ili POSLATA više od 7 dana). Isti upit kao na Analitici.
+const narudzbeKojeStoje = tool({
+    description:
+        "Narudžbe koje stoje u statusu U_OBRADI ili POSLATA duže od 7 dana od datuma narudžbe: broj, kupac, datum, status i koliko dana čeka.",
+    inputSchema: z.object({
+        status: z.enum(["U_OBRADI", "POSLATA"]).nullable().describe("null = oba statusa."),
+    }),
+    execute: async ({ status }) => {
+        const rezultat = await pool.query(
+            `with granica as (select max(datum) as danas from narudzbe)
+       select n.broj, k.naziv as kupac, k.grad, n.datum::text as datum, n.status,
+              (g.danas - n.datum)::int as dana_ceka
+       from narudzbe n
+       join kupci k on k.id = n.kupac_id
+       cross join granica g
+       where n.status in ('U_OBRADI', 'POSLATA')
+         and ($1::text is null or n.status = $1)
+         and g.danas - n.datum > 7
+       order by dana_ceka desc`,
+            [status],
+        );
+        return rezultat.rows;
+    },
+});
+
 // Pita asistenta i vrati odgovor + koje je alate pozvao (da se vidi odakle mu podaci).
 export async function pitajAsistenta(pitanje: string) {
     const rezultat = await generateText({
         model: google("gemini-3.5-flash-lite"),
         instructions: UPUTSTVO,
         prompt: pitanje,
-        tools: { najboljiKupci, prognozaProdaje },
+        tools: { najboljiKupci, najboljiProizvodi, narudzbeKojeStoje, prognozaProdaje },
         // Najviše 5 koraka: model pozove alat, dobije podatke, pa napiše odgovor (može pozvati i više alata).
         stopWhen: isStepCount(5),
     });
