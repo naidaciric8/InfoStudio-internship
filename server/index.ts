@@ -19,21 +19,9 @@ import { KupacSema } from "../shared/kupac";
 import { ProizvodSema } from "../shared/proizvod";
 import { PERIOD_INTERVAL, PERIODI } from "../shared/analitika";
 import { pitajAsistenta } from "./asistent";
+import { AktivanSema, IdParametri, IZNOS_STAVKE, opisGreske, poljaIzZoda } from "./pomocno";
 
 const app = new Hono();
-
-function opisGreske(e: unknown) {
-  if (e instanceof AggregateError) return e.errors.map((x) => String(x?.message ?? x)).join("; ");
-  return e instanceof Error ? e.message || e.name : String(e);
-}
-
-// Greške iz Zoda kao { "stavke.0.kolicina": "poruka" }: isti ključevi koje forma koristi u setError.
-// Greška koja nije vezana za jedno polje (npr. .refine na cijelom objektu) ide pod "root".
-function poljaIzZoda(greska: z.ZodError) {
-  const polja: Record<string, string> = {};
-  for (const issue of greska.issues) polja[issue.path.join(".") || "root"] ??= issue.message;
-  return polja;
-}
 
 app.get("/api/provjera", async (c) => {
   if (!process.env.DATABASE_URL) {
@@ -50,21 +38,6 @@ app.get("/api/provjera", async (c) => {
   } catch (e) {
     return c.json({ poruka: `Baza ne odgovara: ${opisGreske(e)}` });
   }
-});
-
-// Iznos jedne stavke: količina × cijena × (1 − rabat / 100), zaokružen na 2 decimale.
-// Isti izraz koriste lista i detalji, pa se ukupni iznosi uvijek slažu.
-const IZNOS_STAVKE = "round(s.kolicina * s.cijena_po_komadu * (1 - s.rabat_posto / 100), 2)";
-
-// Primjer: jedan kupac po id-u. Neispravan zahtjev vraća 400 s porukom za svako polje.
-// Vrijednost od korisnika ide u upit samo kao parametar ($1), nikad lijepljenjem u tekst upita.
-// Ista provjera vrijedi za svaki id u adresi (kupac, narudžba...).
-const IdParametri = z.object({
-  id: z.coerce
-    .number({ error: "Id mora biti broj." })
-    .int({ error: "Id mora biti cijeli broj." })
-    .positive({ error: "Id mora biti veći od nule." })
-    .max(2147483647, { error: "Id je prevelik." }),
 });
 
 app.get("/api/kupci/:id", async (c) => {
@@ -421,7 +394,6 @@ app.put("/api/kupci/:id", async (c) => {
 // Deaktiviranje i ponovno aktiviranje kupca. Kupac se ne briše (podaci ostaju za historiju i analizu),
 // ali se neaktivan kupac ne nudi u formi za novu narudžbu.
 // PATCH (a ne PUT) jer se mijenja samo jedno polje kupca.
-const AktivanSema = z.object({ aktivan: z.boolean({ error: "Pošalji aktivan: true ili false." }) });
 
 app.patch("/api/kupci/:id/aktivan", async (c) => {
   const idUlaz = IdParametri.safeParse({ id: c.req.param("id") });
