@@ -28,7 +28,8 @@ export default function PrometPoMjesecima() {
           localeText={TEKST_GRAFA}
           xAxis={[{ scaleType: "point", dataKey: "mjesec", valueFormatter: formatMjesec }]}
           yAxis={[{ valueFormatter: (v: number) => formatBrojOsa(v) }]}
-          series={[{ dataKey: "promet", label: "Promet", valueFormatter: (v) => formatKM(v ?? 0) }]}
+          // Kad je samo jedan mjesec (npr. filter "30 dana"), nema linije između tačaka, pa se tačka mora vidjeti.
+          series={[{ dataKey: "promet", label: "Promet", valueFormatter: (v) => formatKM(v ?? 0), showMark: podaci?.length === 1 }]}
           height={260}
           hideLegend
         />
