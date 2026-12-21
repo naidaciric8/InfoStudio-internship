@@ -92,7 +92,7 @@ export default function Asistent() {
           Pitaj nešto o kupcima, proizvodima, narudžbama ili prognozi. Asistent odgovara samo iz podataka.
         </Typography>
       </Box>
-        <Paper variant="outlined" sx={{ p: 2 }}>
+      <Paper variant="outlined" sx={{ p: 2 }}>
         {/* Razgovor: pitanja desno, odgovori lijevo */}
         <Stack spacing={2} sx={{ mb: 2 }}>
           {razgovor.length === 0 && (
@@ -194,8 +194,10 @@ export default function Asistent() {
             <Chip key={primjer} label={primjer} size="small" variant="outlined" onClick={() => setPitanje(primjer)} />
           ))}
         </Stack>
-      </Paper>ƒ
-      
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.5 }}>
+          Asistent odgovra samo na pitaja o kupcma, proizvodima, narudžbama i prognozi prodaje, i to samo iz podataka u aplikaciji.
+        </Typography>
+      </Paper>
     </Stack>
   );
 }

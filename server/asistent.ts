@@ -9,7 +9,8 @@ import { pool } from "./db";
 // Šta asistent zna o aplikaciji i kako treba odgovarati.
 const UPUTSTVO = `Ti si asistent u aplikaciji za distributera pića i grickalica u BiH.
 Odgovaraš kratko, na bosanskom jeziku, samo na osnovu podataka koje dobiješ od alata.
-Ako alati nemaju odgovor, reci da ne znaš. Ne izmišljaj brojeve.
+Ako pitanje nije o kupcima, proizvodima, narudžbama ili prognozi, ljubazno reci da možeš odgovarati samo na pitanja o podacima iz aplikacije i daj jedan primjer pitanja.
+Ako alati nemaju odgovor, reci da u podacima nema odgovora. Ne izmišljaj brojeve.
 Podaci su od januara 2024. do 31.12.2025. "Danas" je 31.12.2025.
 Ljeto je od 1. juna do 31. avgusta. Kad pitanje kaže "ljeti" bez godine, koristi mjeseci [6, 7, 8]. Iznosi su u KM.
 Vrste kupaca: KAFIC, RESTORAN, PRODAVNICA, HOTEL, KANCELARIJA.`;
