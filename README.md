@@ -18,6 +18,8 @@ Za asistenta (Faza 3) u `.env.local` upiši i `GOOGLE_GENERATIVE_AI_API_KEY` (be
 
 `npm run dev` radi u jednom terminalu, a ostale komande (`npm run baza`, `git`) idu u drugi.
 
+Testovi za pravila narudžbe: `npm test` (Vitest).
+
 ## Šta radi (Faza 1)
 
 - Lista narudžbi u Data Gridu: sortiranje, filter, pretraga (i bez kvačica), brzi filter po statusu, prikaz za mobitel.
@@ -49,7 +51,8 @@ Python skripta u folderu `prognoza/` (paketi preko `uv`). Pokreće se iz tog fol
 - Chronos-2 pogađa istih 12 sedmica. Ukupni MAE je 159,8, dakle oko 19 % manji nego kod jednostavne prognoze. Bolji je u 5 od 6 kategorija (najviše kod slatkiša i grickalica), a lošiji samo kod kafe i čaja, koja ima stabilnu zimsku sezonu, pa je tu „ista sedmica prošle godine“ dobra metoda. Raspon p10–p90 obuhvati oko 70 % stvarnih sedmica (očekivano 80 %).
 - Prognoza za narednih 8 sedmica (Chronos-2 iz svih sedmica): srednja vrijednost, p10 i p90 po kategoriji i sedmici upisuju se u tabelu `prognoze` (migracija `migracije/004-prognoze.sql`). Skripta prvo obriše staru prognozu, pa upiše novu, sve u jednoj transakciji. Negativna prognoza se stavlja na 0.
 - Grafik prognoze na Analitici (`src/analitika/PrognozaProdaje.tsx`, ruta `/api/analitika/prognoza`, upit `sql/prognoza.sql`): puna linija je stvarna prodaja zadnjih 26 sedmica, isprekidana je prognoza za 8 sedmica, a blijedi pojas je raspon p10–p90. Kategorija se bira desno gore. Grafik ne zavisi od izabranog perioda.
-- Asistent (`server/asistent.ts`, ruta `POST /api/asistent`, tab **Asistent**): odgovara na pitanja iz podataka preko Vercel AI SDK i modela Gemini (`gemini-3.5-flash-lite`). Ne piše SQL sam, nego koristi četiri alata koji samo čitaju podatke: `najboljiKupci` (promet po kupcu), `najboljiProizvodi` (promet i količina po proizvodu), `narudzbeKojeStoje` (narudžbe u obradi ili poslate duže od 7 dana) i `prognozaProdaje` (prognoza iz tabele `prognoze`). Kupci i proizvodi se mogu filtrirati po gradu, vrsti kupca, periodu i mjesecima (npr. „ljeti“ = jun, jul i avgust u obje godine). Na ekranu se ispod odgovora vidi koje je alate pozvao i s kojim filterima. Klik na primjer pitanja upiše ga u polje.
+- Asistent (`server/asistent.ts`, ruta `POST /api/asistent`, tab **Asistent**): odgovara na pitanja iz podataka preko Vercel AI SDK i modela Gemini (`gemini-3.5-flash-lite`). Ne piše SQL sam, nego koristi četiri alata koji samo čitaju podatke: `najboljiKupci` (promet po kupcu), `najboljiProizvodi` (promet i količina po proizvodu), `narudzbeKojeStoje` (narudžbe u obradi ili poslate duže od 7 dana) i `prognozaProdaje` (prognoza iz tabele `prognoze`). Kupci i proizvodi se mogu filtrirati po gradu, vrsti kupca, periodu i mjesecima (npr. „ljeti“ = jun, jul i avgust u obje godine). Na ekranu se ispod odgovora vidi koje je alate pozvao i s kojim filterima. 
+Ekran izgleda kao chat: pitanja su desno, odgovori lijevo, i svi ostaju na ekranu jedan ispod drugog. Ispod polja piše na šta asistent može odgovoriti, a na pitanje van podataka (npr. „Kako se zovem?“) ljubazno kaže da odgovara samo o podacima iz aplikacije.
 
 ## Dorade po komentarima nakon pregleda
 
@@ -136,13 +139,16 @@ Odluke iz drugog pregleda (još nisu potvrđene):
 ## Šta još ne radi / nije urađeno
 
 - Asistent ne pamti prethodna pitanja (svako pitanje je novi razgovor). Gemini besplatni ključ ima dnevno ograničenje, pa kad se pređe, asistent javi grešku.
-- Nema automatskih testova; testirano je ručno, po kontrolnoj listi.
+- Automatski testovi postoje samo za pravila narudžbe i prelaze statusa (`shared/narudzbe.test.ts`); ostalo je testirano ručno, po kontrolnoj listi.
 - `npm run baza` briše i sve narudžbe unesene kroz aplikaciju (tako je zamišljeno).
 - Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku (i pomjere „danas“ od kojeg se računa filter perioda, pa npr. „30 dana“ pokaže samo njih). Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.
 
 ## Struktura
 
-- `server/index.ts`: sve API rute (Hono), `server/db.ts`: veza s bazom i transakcije
+- `server/index.ts`: pokreće server, spaja rute i hvata greške; `server/db.ts`: veza s bazom i transakcije
+- `server/rute/`: API rute (Hono) po temama: `narudzbe.ts`, `kupci.ts`, `proizvodi.ts`, `analitika.ts`, `asistent.ts`
+- `server/pomocno.ts`: zajedničko za rute (poruke o greškama, provjera id-a, iznos stavke)
+- `shared/narudzbe.test.ts`: testovi za pravila narudžbe (Vitest)
 - `shared/narudzba.ts`: pravila za narudžbu (Zod), statusi i načini plaćanja; koriste ih i forma i server
 - `shared/analitika.ts`: periodi za filter na analitici; koriste ih i stranica i server
 - `src/narudzbe/`: lista, detalji i forma
