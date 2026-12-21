@@ -139,7 +139,7 @@ Odluke iz drugog pregleda (još nisu potvrđene):
 ## Šta još ne radi / nije urađeno
 
 - Asistent ne pamti prethodna pitanja (svako pitanje je novi razgovor). Gemini besplatni ključ ima dnevno ograničenje, pa kad se pređe, asistent javi grešku.
-- Automatski testovi postoje samo za pravila narudžbe i prelaze statusa (`shared/narudzbe.test.ts`); ostalo je testirano ručno, po kontrolnoj listi.
+- Automatski testovi postoje za pravila narudžbe, prelaze statusa, kupca i proizvoda (`shared/*.test.ts`); ostalo je testirano ručno, po kontrolnoj listi.
 - `npm run baza` briše i sve narudžbe unesene kroz aplikaciju (tako je zamišljeno).
 - Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku (i pomjere „danas“ od kojeg se računa filter perioda, pa npr. „30 dana“ pokaže samo njih). Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.
 
@@ -148,7 +148,7 @@ Odluke iz drugog pregleda (još nisu potvrđene):
 - `server/index.ts`: pokreće server, spaja rute i hvata greške; `server/db.ts`: veza s bazom i transakcije
 - `server/rute/`: API rute (Hono) po temama: `narudzbe.ts`, `kupci.ts`, `proizvodi.ts`, `analitika.ts`, `asistent.ts`
 - `server/pomocno.ts`: zajedničko za rute (poruke o greškama, provjera id-a, iznos stavke)
-- `shared/narudzbe.test.ts`: testovi za pravila narudžbe (Vitest)
+- `shared/narudzbe.test.ts`, `shared/sifarnici.test.ts`: testovi za pravila narudžbe, kupca i proizvoda (Vitest)
 - `shared/narudzba.ts`: pravila za narudžbu (Zod), statusi i načini plaćanja; koriste ih i forma i server
 - `shared/analitika.ts`: periodi za filter na analitici; koriste ih i stranica i server
 - `src/narudzbe/`: lista, detalji i forma
