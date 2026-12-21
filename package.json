@@ -8,7 +8,8 @@
     "dev:api": "node --env-file-if-exists=.env.local --watch --import tsx server/index.ts",
     "dev:web": "vite",
     "build": "tsc && vite build",
-    "baza": "node --env-file-if-exists=.env.local scripts/baza.mjs"
+    "baza": "node --env-file-if-exists=.env.local scripts/baza.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.139",
@@ -37,6 +38,7 @@
     "concurrently": "^10.0.6",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vite": "^8.3.4"
+    "vite": "^8.3.4",
+    "vitest": "^5.1.2"
   }
 }
