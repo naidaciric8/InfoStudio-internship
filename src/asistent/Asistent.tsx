@@ -206,7 +206,7 @@ export default function Asistent() {
           ))}
         </Stack>
         <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.5 }}>
-          Asistent odgovra samo na pitaja o kupcma, proizvodima, narudžbama i prognozi prodaje, i to samo iz podataka u aplikaciji.
+          Asistent odgovara samo na pitanja o kupcima, proizvodima, narudžbama i prognozi prodaje, i to samo iz podataka u aplikaciji.
         </Typography>
       </Paper>
     </Stack>
