@@ -151,21 +151,21 @@ const narudzbeKojeStoje = tool({
 });
 
 // Alat 5: promet i prodana količina po kategoriji i mjesecu, bez otkazanih narudžbi.
-// Za pitaja kao "ili "Kako se prodavala voda ljeti?" ili "Koja kategorija je najviše zaradila u decembru?".
+// Za pitanja kao "Kako se prodavala voda ljeti?" ili "Koja kategorija je najviše zaradila u decembru?".
 const prometPoKategoriji = tool({
     description:
-        "Promet (KM) i prodana količina po kategoriji proizvoda i mjesecu, bez otkazanih narudžbi. Može se filtritati po kategoriji, periodu i mjesecima.",
+        "Promet (KM) i prodana količina po kategoriji proizvoda i mjesecu, bez otkazanih narudžbi. Može se filtrirati po kategoriji, periodu i mjesecima.",
     inputSchema: z.object({
         kategorija: z
             .enum(["Voda", "Sokovi", "Kafa i čaj", "Grickalice", "Slatkiši", "Ugostiteljski potrošni"])
             .nullable()
             .describe("null = sve kategorije."),
         od: z.string().nullable().describe("Početni datum, oblik GGGG-MM-DD. null = od početka."),
-        do: z.string().nullable().describe("Krajnji datum, GGGG-MM-DD. null = do kraja"),
+        do: z.string().nullable().describe("Krajnji datum, oblik GGGG-MM-DD. null = do kraja."),
         mjeseci: z
             .array(z.number().int().min(1).max(12))
             .nullable()
-            .describe("Samo ovi mjeseci u svim godinama, npr. ljeto = [6, 7, 8. null = svi mjeseci."),
+            .describe("Samo ovi mjeseci u svim godinama, npr. ljeto = [6, 7, 8]. null = svi mjeseci."),
     }),
     execute: async ({ kategorija, od, do: doDatuma, mjeseci }) => {
         const rezultat = await pool.query(
@@ -187,9 +187,7 @@ const prometPoKategoriji = tool({
         );
         return rezultat.rows;
     },
-
 });
-
 
 // Jedna prethodna poruka iz razgovora (šalje je ekran, da asistent zna šta je već pitano).
 export type PrethodnaPoruka = { od: "korisnik" | "asistent"; tekst: string };
@@ -209,7 +207,7 @@ export async function pitajAsistenta(pitanje: string, historija: PrethodnaPoruka
             })),
             { role: "user" as const, content: pitanje },
         ],
-        tools: { najboljiKupci, najboljiProizvodi, narudzbeKojeStoje, prognozaProdaje, prometPoKategoriji },¸
+        tools: { najboljiKupci, najboljiProizvodi, narudzbeKojeStoje, prognozaProdaje, prometPoKategoriji },
         // Najviše 5 koraka: model pozove alat, dobije podatke, pa napiše odgovor (može pozvati i više alata).
         stopWhen: isStepCount(5),
     });
