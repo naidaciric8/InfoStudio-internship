@@ -130,11 +130,11 @@ Poboljšanja predložena nakon pregleda Faze 1 (odobrena):
 - Jedan klik na status u tabeli ne otvara detalje, jer se status mijenja dvoklikom (isto pravilo na svim ekranima).
 - Analitika računa od fiksnog „danas“ = 31.12.2025 (view `danas_analitike`, migracija `migracije/005-danas-analitike.sql`). Narudžbe poslije tog datuma (test narudžbe unesene kroz aplikaciju) ne ulaze u analitiku. Filter perioda računa unazad od tog datuma, a na početku je izabrano 12 mjeseci.
 - Kopija narudžbe uzima današnje cijene iz cjenovnika i kopira i napomenu.
-
-Odluke iz drugog pregleda (još nisu potvrđene):
-
-- KPI kartice prate izabrani period i porede ga s prethodnim periodom iste dužine.
 - Oblačić na statusu u listi narudžbi: „Dvoklik mijenja status“, a kod isporučene i otkazane da se status više ne može mijenjati.
+
+Moja odluka:
+
+- KPI kartice prate izabrani period i porede ga s prethodnim periodom iste dužine (npr. zadnja 3 mjeseca naspram 3 mjeseca prije toga). Tako promjena u procentima uvijek poredi jednako duge periode, pa je poređenje fer.
 
 ## Šta još ne radi / nije urađeno
 
