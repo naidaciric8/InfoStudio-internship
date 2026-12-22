@@ -1,6 +1,6 @@
 -- Top 10 proizvoda po prometu, bez otkazanih narudžbi.
 with granica as (
-  select max(datum) as danas from narudzbe -- "danas" je zadnji datum u podacima
+  select danas from danas_analitike -- 31.12.2025 (migracije/005-danas-analitike.sql)
 )
 select
   p.naziv,
@@ -14,6 +14,7 @@ join narudzbe n        on n.id = s.narudzba_id
 cross join granica g
 where n.status <> 'OTKAZANA'
   and ($1::interval is null or n.datum > g.danas - $1::interval) -- samo izabrani period
+  and n.datum <= g.danas -- narudžbe poslije "danas" (test narudžbe) ne ulaze
 group by p.id, p.naziv, kat.naziv
 order by promet desc
 limit 10;

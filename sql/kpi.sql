@@ -1,9 +1,9 @@
 -- KPI kartice, mali graf trenda: promet i broj narudžbi po mjesecima, u izabranom periodu.
--- "Danas" je zadnji datum u podacima, kao u ostalim upitima. Otkazane narudžbe ne ulaze.
+-- "Danas" je 31.12.2025 (migracije/005-danas-analitike.sql), kao u ostalim upitima. Otkazane narudžbe ne ulaze.
 -- $1 = period kao interval (npr. '3 months'), null = svi podaci.
 
 with granica as (
-  select max(datum) as danas from narudzbe
+  select danas from danas_analitike
 ),
 -- Prvo iznos svake narudžbe, da se svaka narudžba broji jednom (a ne jednom po stavci).
 iznosi as (
@@ -23,5 +23,6 @@ select
 from iznosi i
 cross join granica g
 where ($1::interval is null or i.datum > g.danas - $1::interval)
+  and i.datum <= g.danas -- narudžbe poslije "danas" (test narudžbe) ne ulaze
 group by mjesec
 order by mjesec;

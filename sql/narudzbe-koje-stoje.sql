@@ -1,5 +1,5 @@
 with granica as (
-  select max(datum) as danas from narudzbe
+  select danas from danas_analitike
 )
 select
   n.id,

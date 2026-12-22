@@ -4,7 +4,7 @@
 -- $1 = period kao interval (npr. '3 months'), null = svi podaci (tada nema prethodnog perioda).
 
 with granica as (
-  select max(datum) as danas from narudzbe
+  select danas from danas_analitike
 ),
 iznosi as (
   select
@@ -26,6 +26,7 @@ po_periodu as (
     end as period
   from iznosi i
   cross join granica g
+  where i.datum <= g.danas -- narudžbe poslije "danas" (test narudžbe) ne ulaze
 )
 select
   count(*) filter (where period = 'ovaj')::int                     as broj_narudzbi,

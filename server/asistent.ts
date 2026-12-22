@@ -132,7 +132,7 @@ const narudzbeKojeStoje = tool({
     }),
     execute: async ({ status }) => {
         const rezultat = await pool.query(
-            `with granica as (select max(datum) as danas from narudzbe)
+            `with granica as (select danas from danas_analitike)
        select n.broj, k.naziv as kupac, k.grad, n.datum::text as datum, n.status,
               (g.danas - n.datum)::int as dana_ceka
        from narudzbe n
