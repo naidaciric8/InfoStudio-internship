@@ -39,7 +39,7 @@ Stranica **Analitika** (tab u traci gore). Svaki upit je u folderu `sql/`, a ser
 - Grafik prometa po mjesecima (`sql/promet-po-mjesecima.sql`).
 - Top 10 kupaca i top 10 proizvoda po prometu (`sql/top-kupci.sql`, `sql/top-proizvodi.sql`).
 - Grafik prometa po vrsti kupca i po kategoriji, po mjesecima (`sql/promet-po-vrsti-kupca.sql`, `sql/promet-po-kategoriji.sql`).
-- Narudžbe koje stoje u `U_OBRADI` ili `POSLATA` više od 7 dana (`sql/narudzbe-koje-stoje.sql`). „Danas“ je zadnji datum u podacima.
+- Narudžbe koje stoje u `U_OBRADI` ili `POSLATA` više od 7 dana (`sql/narudzbe-koje-stoje.sql`). „Danas“ je 31.12.2025 (view `danas_analitike`, migracija `migracije/005-danas-analitike.sql`).
 - Nalazi iz podataka su u `ANALIZA.md`.
 
 ## Šta radi (Faza 3: prognoza i asistent)
