@@ -17,7 +17,15 @@ import {
   ToolbarButton,
 } from "@mui/x-data-grid";
 
-export default function TrakaTabele() {
+// Traka dobija ime fajla za izvoz tabele (slotProps.toolbar). Ovo kaže TypeScriptu da taj prop postoji.
+declare module "@mui/x-data-grid" {
+  interface ToolbarPropsOverrides {
+    imeFajla?: string;
+  }
+}
+
+// imeFajla = ime CSV fajla bez .csv, npr. "narudzbe". Svaka tabela šalje svoje.
+export default function TrakaTabele({ imeFajla = "tabela" }: { imeFajla?: string }) {
   return (
     <Toolbar>
       {/* Prazan prostor gura dugmad i pretragu skroz desno, gdje je bila ugrađena lupa. */}
@@ -33,8 +41,9 @@ export default function TrakaTabele() {
           <FilterListIcon fontSize="small" />
         </FilterPanelTrigger>
       </Tooltip>
-      <Tooltip title="Preuzmi kao CSV">
-        <ExportCsv render={<ToolbarButton />}>
+      <Tooltip title="Preuzmi za Excel (CSV)">
+        {/* utf8WithBom: Excel ispravno prikaže č, ć, š, ž. delimiter ";": naš Excel (decimalni zarez) očekuje tačku-zarez. */}
+        <ExportCsv render={<ToolbarButton />} options={{ fileName: imeFajla, utf8WithBom: true, delimiter: ";" }}>
           <FileDownloadIcon fontSize="small" />
         </ExportCsv>
       </Tooltip>

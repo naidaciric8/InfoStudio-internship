@@ -347,6 +347,7 @@ export default function ListaNarudzbi() {
           loading={ucitava}
           showToolbar
           slots={{ toolbar: TrakaTabele }}
+          slotProps={{ toolbar: { imeFajla: "narudzbe" } }}
           filterModel={filter}
           onFilterModelChange={setFilter}
           // Klik na red otvara detalje, osim na kantu i na status (status se mijenja dvoklikom).

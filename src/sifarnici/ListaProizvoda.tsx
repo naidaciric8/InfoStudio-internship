@@ -172,6 +172,7 @@ export default function ListaProizvoda() {
                     loading={ucitava}
                     showToolbar
                     slots={{ toolbar: TrakaTabele }}
+                    slotProps={{ toolbar: { imeFajla: "proizvodi" } }}
                     // Klik na red otvara detalje proizvoda, osim na dugmad i na status (status se mijenja dvoklikom).
                     onCellClick={(p) => {
                         if (p.field !== "akcije" && p.field !== "aktivan") setOdabraniId(p.row.id);

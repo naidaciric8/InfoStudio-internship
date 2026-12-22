@@ -181,6 +181,7 @@ export default function ListaKupaca() {
           loading={ucitava}
           showToolbar
           slots={{ toolbar: TrakaTabele }}
+          slotProps={{ toolbar: { imeFajla: "kupci" } }}
           // Klik na red otvara detalje kupca, osim na dugmad i na status (status se mijenja dvoklikom).
           onCellClick={(p) => {
             if (p.field !== "akcije" && p.field !== "aktivan") setOdabraniId(p.row.id);
