@@ -32,6 +32,7 @@ const NAZIVI_ALATA: Record<string, string> = {
   najboljiProizvodi: "Najbolji proizvodi",
   narudzbeKojeStoje: "Narudžbe koje stoje",
   prognozaProdaje: "Prognoza prodaje",
+  prometPoKategoriji: "Promet po kategoriji",
 };
 
 // Primjeri pitanja: klik upiše pitanje u polje.

@@ -9,6 +9,7 @@ import { pool } from "./db";
 // Šta asistent zna o aplikaciji i kako treba odgovarati.
 const UPUTSTVO = `Ti si asistent u aplikaciji za distributera pića i grickalica u BiH.
 Odgovaraš kratko, na bosanskom jeziku, samo na osnovu podataka koje dobiješ od alata.
+Piši običan tekst, bez markdowna: bez zvjezdica (*, **) i bez #. Za listu koristi crticu (-) na početku reda.
 Ako pitanje nije o kupcima, proizvodima, narudžbama ili prognozi, ljubazno reci da možeš odgovarati samo na pitanja o podacima iz aplikacije i daj jedan primjer pitanja.
 Ako alati nemaju odgovor, reci da u podacima nema odgovora. Ne izmišljaj brojeve.
 Podaci su od januara 2024. do 31.12.2025. "Danas" je 31.12.2025.
@@ -149,6 +150,47 @@ const narudzbeKojeStoje = tool({
     },
 });
 
+// Alat 5: promet i prodana količina po kategoriji i mjesecu, bez otkazanih narudžbi.
+// Za pitaja kao "ili "Kako se prodavala voda ljeti?" ili "Koja kategorija je najviše zaradila u decembru?".
+const prometPoKategoriji = tool({
+    description:
+        "Promet (KM) i prodana količina po kategoriji proizvoda i mjesecu, bez otkazanih narudžbi. Može se filtritati po kategoriji, periodu i mjesecima.",
+    inputSchema: z.object({
+        kategorija: z
+            .enum(["Voda", "Sokovi", "Kafa i čaj", "Grickalice", "Slatkiši", "Ugostiteljski potrošni"])
+            .nullable()
+            .describe("null = sve kategorije."),
+        od: z.string().nullable().describe("Početni datum, oblik GGGG-MM-DD. null = od početka."),
+        do: z.string().nullable().describe("Krajnji datum, GGGG-MM-DD. null = do kraja"),
+        mjeseci: z
+            .array(z.number().int().min(1).max(12))
+            .nullable()
+            .describe("Samo ovi mjeseci u svim godinama, npr. ljeto = [6, 7, 8. null = svi mjeseci."),
+    }),
+    execute: async ({ kategorija, od, do: doDatuma, mjeseci }) => {
+        const rezultat = await pool.query(
+            `select kat.naziv as kategorija, to_char(n.datum, 'YYYY-MM') as mjesec,
+              sum(s.kolicina)::int as kolicina,
+              round(sum(s.kolicina * s.cijena_po_komadu * (1 - s.rabat_posto / 100)), 2)::float8 as promet
+       from narudzbe n
+       join stavke_narudzbe s on s.narudzba_id = n.id
+       join proizvodi p       on p.id = s.proizvod_id
+       join kategorije kat    on kat.id = p.kategorija_id
+       where n.status <> 'OTKAZANA'
+         and ($1::text is null or kat.naziv = $1)
+         and ($2::date is null or n.datum >= $2)
+         and ($3::date is null or n.datum <= $3)
+         and ($4::int[] is null or extract(month from n.datum)::int = any($4))
+       group by kat.naziv, mjesec
+       order by mjesec, kat.naziv`,
+            [kategorija, od, doDatuma, mjeseci],
+        );
+        return rezultat.rows;
+    },
+
+});
+
+
 // Jedna prethodna poruka iz razgovora (šalje je ekran, da asistent zna šta je već pitano).
 export type PrethodnaPoruka = { od: "korisnik" | "asistent"; tekst: string };
 
@@ -167,7 +209,7 @@ export async function pitajAsistenta(pitanje: string, historija: PrethodnaPoruka
             })),
             { role: "user" as const, content: pitanje },
         ],
-        tools: { najboljiKupci, najboljiProizvodi, narudzbeKojeStoje, prognozaProdaje },
+        tools: { najboljiKupci, najboljiProizvodi, narudzbeKojeStoje, prognozaProdaje, prometPoKategoriji },¸
         // Najviše 5 koraka: model pozove alat, dobije podatke, pa napiše odgovor (može pozvati i više alata).
         stopWhen: isStepCount(5),
     });
