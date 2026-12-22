@@ -13,7 +13,8 @@ Ako pitanje nije o kupcima, proizvodima, narudžbama ili prognozi, ljubazno reci
 Ako alati nemaju odgovor, reci da u podacima nema odgovora. Ne izmišljaj brojeve.
 Podaci su od januara 2024. do 31.12.2025. "Danas" je 31.12.2025.
 Ljeto je od 1. juna do 31. avgusta. Kad pitanje kaže "ljeti" bez godine, koristi mjeseci [6, 7, 8]. Iznosi su u KM.
-Vrste kupaca: KAFIC, RESTORAN, PRODAVNICA, HOTEL, KANCELARIJA.`;
+Vrste kupaca: KAFIC, RESTORAN, PRODAVNICA, HOTEL, KANCELARIJA.
+Ako se pitanje nastavlja na prethodno (npr. "a u Sarajevu?"), zadrži iste filtere kao u prethodnom pitanju i promijeni samo ono što je novo.`;
 
 // Alat 1: najbolji kupci po prometu, uz neobavezne filtere.
 // null znači "bez tog filtera", pa isti upit radi i za "svi kupci" i za "kafići u Mostaru ljeti 2025.".
@@ -148,12 +149,24 @@ const narudzbeKojeStoje = tool({
     },
 });
 
+// Jedna prethodna poruka iz razgovora (šalje je ekran, da asistent zna šta je već pitano).
+export type PrethodnaPoruka = { od: "korisnik" | "asistent"; tekst: string };
+
 // Pita asistenta i vrati odgovor + koje je alate pozvao (da se vidi odakle mu podaci).
-export async function pitajAsistenta(pitanje: string) {
+// historija = prethodne poruke, pa asistent razumije i pitanja kao "a u Sarajevu?".
+export async function pitajAsistenta(pitanje: string, historija: PrethodnaPoruka[] = []) {
     const rezultat = await generateText({
         model: google("gemini-3.5-flash-lite"),
         instructions: UPUTSTVO,
-        prompt: pitanje,
+        // Model dobije cijeli razgovor: prethodne poruke, pa novo pitanje na kraju.
+        // "user" = korisnik, "assistant" = asistent (tako ih zove AI SDK).
+        messages: [
+            ...historija.map((p) => ({
+                role: p.od === "korisnik" ? ("user" as const) : ("assistant" as const),
+                content: p.tekst,
+            })),
+            { role: "user" as const, content: pitanje },
+        ],
         tools: { najboljiKupci, najboljiProizvodi, narudzbeKojeStoje, prognozaProdaje },
         // Najviše 5 koraka: model pozove alat, dobije podatke, pa napiše odgovor (može pozvati i više alata).
         stopWhen: isStepCount(5),

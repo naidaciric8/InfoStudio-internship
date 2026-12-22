@@ -70,7 +70,11 @@ export default function Asistent() {
     try {
       const rezultat = await api<Odgovor>("/api/asistent", {
         method: "POST",
-        body: JSON.stringify({ pitanje: tekst }),
+        // Uz pitanje šaljemo i zadnjih 10 poruka razgovora, da asistent zna šta je već pitno.
+        body: JSON.stringify({
+          pitanje: tekst,
+          historija: razgovor.slice(-10).map((p) => ({ od: p.od, tekst: p.tekst })),
+        }),
 
       });
       // Odgovor se doda na kraj razgovora, zajedno s alatima koje je asistent pozvao.
@@ -85,9 +89,15 @@ export default function Asistent() {
   return (
     <Stack spacing={2}>
       <Box>
-        <Typography variant="h5" component="h1" sx={{ fontWeight: 600 }}>
-          Asistent
-        </Typography>
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <Typography variant="h5" component="h1" sx={{ fontWeight: 600 }}>
+            Asistent
+          </Typography>
+          {/* Novi razgovor: obriše poruke, pa asistent kreće bez prethodnih pitanja. */}
+          <Button size="small" onClick={() => setRazgovor([])} disabled={ucitava || razgovor.length === 0}>
+            Novi razgovor
+          </Button>
+        </Box>
         <Typography variant="body2" color="text.secondary">
           Pitaj nešto o kupcima, proizvodima, narudžbama ili prognozi. Asistent odgovara samo iz podataka.
         </Typography>
