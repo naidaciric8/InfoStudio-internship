@@ -128,7 +128,7 @@ Poboljšanja predložena nakon pregleda Faze 1 (odobrena):
 - Kupci i proizvodi se deaktiviraju umjesto brisanja, da podaci ostanu za historiju i analize.
 - Audit trail za sada bilježi samo kad je narudžba izmijenjena. Računa se izmjena kroz formu (kupac, datum, stavke); promjena statusa ima svoj tok i ne upisuje se kao izmjena.
 - Jedan klik na status u tabeli ne otvara detalje, jer se status mijenja dvoklikom (isto pravilo na svim ekranima).
-- Filter perioda računa unazad od zadnjeg datuma u podacima (kao narudžbe koje stoje), a na početku je izabrano 12 mjeseci.
+- Analitika računa od fiksnog „danas“ = 31.12.2025 (view `danas_analitike`, migracija `migracije/005-danas-analitike.sql`). Narudžbe poslije tog datuma (test narudžbe unesene kroz aplikaciju) ne ulaze u analitiku. Filter perioda računa unazad od tog datuma, a na početku je izabrano 12 mjeseci.
 - Kopija narudžbe uzima današnje cijene iz cjenovnika i kopira i napomenu.
 
 Odluke iz drugog pregleda (još nisu potvrđene):
@@ -141,7 +141,7 @@ Odluke iz drugog pregleda (još nisu potvrđene):
 - Asistent ne pamti prethodna pitanja (svako pitanje je novi razgovor). Gemini besplatni ključ ima dnevno ograničenje, pa kad se pređe, asistent javi grešku.
 - Automatski testovi postoje za pravila narudžbe, prelaze statusa, kupca i proizvoda (`shared/*.test.ts`); ostalo je testirano ručno, po kontrolnoj listi.
 - `npm run baza` briše i sve narudžbe unesene kroz aplikaciju (tako je zamišljeno).
-- Test narudžbe unesene kroz aplikaciju imaju današnji datum, pa ulaze u analitiku (i pomjere „danas“ od kojeg se računa filter perioda, pa npr. „30 dana“ pokaže samo njih). Za tačne brojeve iz `ANALIZA.md` prvo pokreni `npm run baza`.
+
 
 ## Struktura
 
