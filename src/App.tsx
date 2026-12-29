@@ -1,18 +1,44 @@
 // Osnovni raspored aplikacije: traka na vrhu i sadržaj stranice.
 // Tabovi u traci biraju šta se vidi: narudžbe, šifarnici (kupci, proizvodi), analitika (Faza 2) ili asistent (Faza 3).
-import { useState } from "react";
-import { AppBar, Box, Container, Tab, Tabs, Toolbar, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
+import { AppBar, Box, Button, Container, Tab, Tabs, Toolbar, Typography } from "@mui/material";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import ListaNarudzbi from "./narudzbe/ListaNarudzbi";
 import Analitika from "./analitika/Analitika";
 import ListaKupaca from "./sifarnici/ListaKupaca";
 import ListaProizvoda from "./sifarnici/ListaProizvoda";
 import Asistent from "./asistent/Asistent";
+import Prijava from "./prijava/Prijava";
+import { api, porukaGreske } from "./api";
+import type { Korisnik } from "../shared/prijava";
 
 type Stranica = "narudzbe" | "kupci" | "proizvodi" | "analitika" | "asistent";
 
 export default function App() {
   const [stranica, setStranica] = useState<Stranica>("narudzbe");
+  const [korisnik, setKorisnik] = useState<Korisnik | null>(null);
+  const [provjeravam, setProvjeravam] = useState(true);
+
+  // Kada se aplikacija otvori, pitaj server ko je prijavljen.
+  useEffect(() => {
+    api<Korisnik>("/api/ja")
+      .then(setKorisnik)
+      .catch(() => setKorisnik(null))
+      .finally(() => setProvjeravam(false));
+  }, []);
+
+  async function odjaviSe() {
+    try {
+      await api("/api/odjava", { method: "POST" });
+      setKorisnik(null);
+      setStranica("narudzbe");
+    } catch (e) {
+      alert(porukaGreske(e));
+    }
+  }
+
+  if (provjeravam) return null;
+  if (!korisnik) return <Prijava onPrijava={setKorisnik} />;
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
@@ -48,6 +74,12 @@ export default function App() {
             <Tab label="Analitika" value="analitika" />
             <Tab label="Asistent" value="asistent" />
           </Tabs>
+          <Typography variant="body2" sx={{ color: "text.secondary", mx: 2 }}>
+            {korisnik.ime}
+          </Typography>
+          <Button size="small" onClick={odjaviSe}>
+            Odjavi se
+          </Button>
         </Toolbar>
       </AppBar>
 
