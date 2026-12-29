@@ -32,6 +32,10 @@ export async function api<T>(url: string, opcije: RequestInit = {}): Promise<T> 
   // Grešku baca samo kad server uopšte ne odgovara (to hvata catch iznad).
   // Zato SAMI provjeravamo odgovor.ok: true za 200/201, false za 400/404/500.
   if (!odgovor.ok) {
+    // Sesija je istekla usred rada: učitaj stranicu ponovo, pa se pokaže prijava.
+    if (odgovor.status === 401 && url !== "/api/prijava" && url !== "/api/ja") {
+      window.location.reload();
+    }
     // Bez JSON-a i s 5xx: backend uopšte nije odgovorio (Vite proxy vraća 500/502).
     if (tijelo === null && odgovor.status >= 500) {
       throw new ApiGreska("Server ne odgovara. Provjeri da li je backend pokrenut.", odgovor.status);

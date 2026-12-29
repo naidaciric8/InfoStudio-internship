@@ -40,6 +40,16 @@ export function formatDatumVrijeme(vrijeme: string) {
   return `${dvije(d.getDate())}.${dvije(d.getMonth() + 1)}.${d.getFullYear()}. u ${dvije(d.getHours())}:${dvije(d.getMinutes())}`;
 }
 
+// Date → "utorak, 29. decembar" (ekran za prijavu i dobrodošlica). Nazive pišemo sami, jer Chrome nema bosanske.
+export const DANI = ["nedjelja", "ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"];
+export const MJESECI_PUNI = [
+  "januar", "februar", "mart", "april", "maj", "juni",
+  "juli", "august", "septembar", "oktobar", "novembar", "decembar",
+];
+export function formatDan(d: Date) {
+  return `${DANI[d.getDay()]}, ${d.getDate()}. ${MJESECI_PUNI[d.getMonth()]}`;
+}
+
 // Datum iz baze ("2025-12-31") kao Date u lokalnoj ponoći, za sortiranje i filter u Data Gridu.
 export function uDate(datum: string) {
   return new Date(`${datum}T00:00:00`);

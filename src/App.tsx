@@ -9,6 +9,7 @@ import ListaKupaca from "./sifarnici/ListaKupaca";
 import ListaProizvoda from "./sifarnici/ListaProizvoda";
 import Asistent from "./asistent/Asistent";
 import Prijava from "./prijava/Prijava";
+import Dobrodoslica from "./prijava/Dobrodoslica";
 import { api, porukaGreske } from "./api";
 import type { Korisnik } from "../shared/prijava";
 
@@ -18,6 +19,7 @@ export default function App() {
   const [stranica, setStranica] = useState<Stranica>("narudzbe");
   const [korisnik, setKorisnik] = useState<Korisnik | null>(null);
   const [provjeravam, setProvjeravam] = useState(true);
+  const [dobrodoslica, setDobrodoslica] = useState(false);
 
   // Kada se aplikacija otvori, pitaj server ko je prijavljen.
   useEffect(() => {
@@ -37,11 +39,18 @@ export default function App() {
     }
   }
 
+  // Dobrodošlica ide samo poslije prijave, ne i kad se stranica osvježi.
+  function prijavljen(k: Korisnik) {
+    setKorisnik(k);
+    setDobrodoslica(true);
+  }
+
   if (provjeravam) return null;
-  if (!korisnik) return <Prijava onPrijava={setKorisnik} />;
+  if (!korisnik) return <Prijava onPrijava={prijavljen} />;
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
+      {dobrodoslica && <Dobrodoslica ime={korisnik.ime} onKraj={() => setDobrodoslica(false)} />}
       <AppBar position="sticky">
         <Toolbar>
           {/* Logo: bijela ikona u tamnoplavom kvadratu */}
