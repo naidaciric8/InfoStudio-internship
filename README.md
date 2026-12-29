@@ -18,6 +18,8 @@ Za asistenta (Faza 3) u `.env.local` upiši i `GOOGLE_GENERATIVE_AI_API_KEY` (be
 
 `npm run dev` radi u jednom terminalu, a ostale komande (`npm run baza`, `git`) idu u drugi.
 
+Prvi korisnik se dodaje iz terminala: `node --env-file=.env.local --import tsx scripts/korisnik.ts`. Skripta pita za ime, email i lozinku. Ako email već postoji, mijenja mu lozinku.
+
 Testovi za pravila narudžbe: `npm test` (Vitest).
 
 ## Šta radi (Faza 1)
@@ -53,6 +55,16 @@ Python skripta u folderu `prognoza/` (paketi preko `uv`). Pokreće se iz tog fol
 - Grafik prognoze na Analitici (`src/analitika/PrognozaProdaje.tsx`, ruta `/api/analitika/prognoza`, upit `sql/prognoza.sql`): puna linija je stvarna prodaja zadnjih 26 sedmica, isprekidana je prognoza za 8 sedmica, a blijedi pojas je raspon p10–p90. Kategorija se bira desno gore. Grafik ne zavisi od izabranog perioda.
 - Asistent (`server/asistent.ts`, ruta `POST /api/asistent`, tab **Asistent**): odgovara na pitanja iz podataka preko Vercel AI SDK i modela Gemini (`gemini-3.5-flash-lite`). Ne piše SQL sam, nego koristi pet alata koji samo čitaju podatke: `najboljiKupci` (promet po kupcu), `najboljiProizvodi` (promet i količina po proizvodu), `narudzbeKojeStoje` (narudžbe u obradi ili poslate duže od 7 dana), `prognozaProdaje` (prognoza iz tabele `prognoze`) i `prometPoKategoriji` (promet i količina po kategoriji i mjesecu). Kupci, proizvodi i kategorije se mogu filtrirati po gradu, vrsti kupca, periodu i mjesecima (npr. „ljeti“ = jun, jul i avgust u obje godine). Na ekranu se ispod odgovora vidi koje je alate pozvao i s kojim filterima. 
 Ekran izgleda kao chat: pitanja su desno, odgovori lijevo, i svi ostaju na ekranu jedan ispod drugog. Asistent pamti razgovor: uz novo pitanje ekran šalje i zadnjih 10 poruka, pa razumije i pitanja kao „A u Sarajevu?“ poslije pitanja o Mostaru. Dugme „Novi razgovor“ počinje ispočetka. Ispod polja piše na šta asistent može odgovoriti, a na pitanje van podataka (npr. „Kako se zovem?“) ljubazno kaže da odgovara samo o podacima iz aplikacije.
+
+
+## Prijava korisnika (dodatno, nije bilo u zadatku)
+
+- Bez prijave server ne daje podatke: `server/zastita.ts` provjerava zahtjeve i vraća 401.
+- U bazi je samo hash lozinke (scrypt sa solju). Sesija vrijedi 12 sati, a token je u `httpOnly` kolačiću.
+- Odjava briše sesiju. Kad sesija istekne usred rada, aplikacija se vrati na prijavu.
+- Nema registracije: aplikacija je interna, pa se korisnici dodaju skriptom.
+- Migracije: `006-korisnici.sql` i `007-narudzba-izmijenio.sql`.
+
 
 ## Dorade po komentarima nakon pregleda
 
@@ -101,7 +113,7 @@ Stranice **Kupci** i **Proizvodi** (tabovi u traci gore).
 
 - Kad se narudžba izmijeni kroz formu, server upiše vrijeme izmjene (kolona `izmijenjena`, migracija `migracije/003-narudzba-izmijenjena.sql`).
 - U detaljima narudžbe tada piše „Naknadno izmijenjena: datum u vrijeme“.
-- Za sada se bilježi samo **kad**; **ko** je mijenjao može se dodati kad aplikacija bude imala prijavu korisnika.
+- Bilježi se i **ko** je zadnji izmijenio narudžbu (kolona `izmijenio_id`). Server to zna iz sesije, a ne iz forme.
 
 ## Bonus (dodatno, nije bilo u zadatku)
 
@@ -126,7 +138,7 @@ Poboljšanja predložena nakon pregleda Faze 1 (odobrena):
 - Kad status postane `ISPORUCENA`, server sam upiše datum isporuke (današnji, ali ne raniji od datuma narudžbe).
 - Nova narudžba nema unaprijed izabran način plaćanja: korisnik ga mora izabrati.
 - Kupci i proizvodi se deaktiviraju umjesto brisanja, da podaci ostanu za historiju i analize.
-- Audit trail za sada bilježi samo kad je narudžba izmijenjena. Računa se izmjena kroz formu (kupac, datum, stavke); promjena statusa ima svoj tok i ne upisuje se kao izmjena.
+- Audit trail bilježi kad je narudžba izmijenjena, a naknadno je dodano i ko ju je izmijenio. Računa se izmjena kroz formu (kupac, datum, stavke); promjena statusa ima svoj tok i ne upisuje se kao izmjena.
 - Jedan klik na status u tabeli ne otvara detalje, jer se status mijenja dvoklikom (isto pravilo na svim ekranima).
 - Analitika računa od fiksnog „danas“ = 31.12.2025 (view `danas_analitike`, migracija `migracije/005-danas-analitike.sql`). Narudžbe poslije tog datuma (test narudžbe unesene kroz aplikaciju) ne ulaze u analitiku. Filter perioda računa unazad od tog datuma, a na početku je izabrano 12 mjeseci.
 - Kopija narudžbe uzima današnje cijene iz cjenovnika i kopira i napomenu.
@@ -146,7 +158,7 @@ Moja odluka:
 ## Struktura
 
 - `server/index.ts`: pokreće server, spaja rute i hvata greške; `server/db.ts`: veza s bazom i transakcije
-- `server/rute/`: API rute (Hono) po temama: `narudzbe.ts`, `kupci.ts`, `proizvodi.ts`, `analitika.ts`, `asistent.ts`
+- `server/rute/`: API rute (Hono) po temama: `narudzbe.ts`, `kupci.ts`, `proizvodi.ts`, `analitika.ts`, `asistent.ts`, `prijava.ts`
 - `server/pomocno.ts`: zajedničko za rute (poruke o greškama, provjera id-a, iznos stavke)
 - `shared/narudzbe.test.ts`, `shared/sifarnici.test.ts`: testovi za pravila narudžbe, kupca i proizvoda (Vitest)
 - `shared/narudzba.ts`: pravila za narudžbu (Zod), statusi i načini plaćanja; koriste ih i forma i server
