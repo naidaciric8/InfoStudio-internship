@@ -12,6 +12,7 @@ import proizvodiRute from "./rute/proizvodi";
 import analitikaRute from "./rute/analitika";
 import asistentRute from "./rute/asistent";
 import prijavaRute from "./rute/prijava";
+import { traziPrijavu } from "./zastita";
 
 const app = new Hono();
 
@@ -33,12 +34,13 @@ app.get("/api/provjera", async (c) => {
 });
 
 // Rute su podijeljene po fajlovima u server/rute. Ovdje se spajaju u jedan server.
+app.route("/", prijavaRute);
+app.use("/api/*", traziPrijavu);
 app.route("/", narudzbeRute);
 app.route("/", kupciRute);
 app.route("/", proizvodiRute);
 app.route("/", analitikaRute);
 app.route("/", asistentRute);
-app.route("/", prijavaRute);
 
 // Neočekivana greška (npr. iz baze) vraća JSON s porukom, ne običan tekst "Internal Server Error".
 app.onError((e, c) => {
