@@ -168,6 +168,7 @@ export default function DetaljiNarudzbe({ id, onClose, onObrisano, onStatusPromi
             {narudzba.izmijenjena && (
               <Typography variant="body2" color="text.secondary" sx={{ mt: -2, mb: 3 }}>
                 Naknadno izmijenjena: {formatDatumVrijeme(narudzba.izmijenjena)}
+                {narudzba.izmijenio && `, ${narudzba.izmijenio}`}
               </Typography>
             )}
 

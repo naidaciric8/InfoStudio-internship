@@ -11,9 +11,10 @@ import {
   type StavkaUlaz,
 } from "../../shared/narudzba";
 import { IdParametri, IZNOS_STAVKE, poljaIzZoda } from "../pomocno";
+import type { Okolina } from "../zastita";
 
 // Mali Hono app samo za ove rute. U index.ts se spaja s glavnim (app.route).
-const app = new Hono();
+const app = new Hono<Okolina>();
 
 // Sve narudžbe za listu: broj, kupac, datum, status i ukupan iznos.
 // LEFT JOIN: narudžba bez stavki se i dalje vidi, s iznosom 0.
@@ -47,9 +48,11 @@ app.get("/api/narudzbe/:id", async (c) => {
 
   const zaglavlje = await pool.query(
     `SELECT n.id, n.broj, n.kupac_id, k.naziv AS kupac, k.grad AS kupac_grad,
-            n.datum, n.datum_isporuke, n.status, n.nacin_placanja, n.napomena, n.izmijenjena
+            n.datum, n.datum_isporuke, n.status, n.nacin_placanja, n.napomena, n.izmijenjena,
+            ko.ime AS izmijenio
      FROM narudzbe n
      JOIN kupci k ON k.id = n.kupac_id
+     LEFT JOIN korisnici ko ON ko.id = n.izmijenio_id
      WHERE n.id = $1`,
     [id],
   );
@@ -201,8 +204,8 @@ app.put("/api/narudzbe/:id", async (c) => {
     if (Object.keys(greske).length > 0) return { kod: 422 as const, greske };
 
     const azurirana = await client.query(
-      "UPDATE narudzbe SET kupac_id = $2, datum = $3, nacin_placanja = $4, napomena = $5, izmijenjena = now() WHERE id = $1 RETURNING id, broj, status",
-      [id, narudzba.kupac_id, narudzba.datum, narudzba.nacin_placanja, narudzba.napomena || null],
+      "UPDATE narudzbe SET kupac_id = $2, datum = $3, nacin_placanja = $4, napomena = $5, izmijenjena = now(), izmijenio_id = $6 WHERE id = $1 RETURNING id, broj, status",
+      [id, narudzba.kupac_id, narudzba.datum, narudzba.nacin_placanja, narudzba.napomena || null, c.get("korisnik").id],
     );
     // Stavke: najjednostavnije je obrisati stare i upisati nove (sve je u istoj transakciji).
     await client.query("DELETE FROM stavke_narudzbe WHERE narudzba_id = $1", [id]);

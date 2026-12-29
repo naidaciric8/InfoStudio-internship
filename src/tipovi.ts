@@ -44,6 +44,8 @@ export type NarudzbaDetalji = {
   nacin_placanja: NacinPlacanja;
   napomena: string | null;
   izmijenjena: string | null; // kad je narudžba zadnji put izmijenjena kroz formu; null = nikad
+  izmijenio: string | null; // ime korisnika koji ju je zadnji izmijenio.
+  
   stavke: Stavka[];
   ukupno: number;
 };
